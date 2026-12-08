@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PT Session Tracker · for personal trainers</title>
+<meta name="description" content="Track every personal training session, workout and missed day. Send each client their own record on WhatsApp. Monthly PDF reports in two taps.">
+<meta property="og:title" content="PT Session Tracker · for personal trainers">
+<meta property="og:description" content="No more notebook. No more 'I only came 10 times'. Every session, workout and missed day, on your phone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FBFAFE; --surface:#FFFFFF; --ink:#17142A; --muted:#5C5873; --line:#E4E0EF;
+  --accent:#5B2CB8; --accent-ink:#FFFFFF; --accent-soft:#EEE8FA; --wa:#1F9E55;
+  --done:#127A5B; --done-bg:#DDF3EA; --miss:#B42318; --miss-bg:#FCE4E1;
+  --display:'Baloo 2','Trebuchet MS',system-ui,sans-serif;
+  --body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:max(20px, env(safe-area-inset-left, 0px))}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+h1,h2,h3{font-family:var(--display);line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,6.2vw,64px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(30px,4.2vw,44px);font-weight:700}
+h3{font-size:22px;font-weight:700}
+p{margin:0}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+.lead{font-size:clamp(18px,2vw,21px);color:var(--muted);max-width:54ch}
+.btn{font:inherit;font-weight:700;font-size:16px;border-radius:12px;padding:13px 22px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border:2px solid var(--accent);cursor:pointer;white-space:nowrap}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.ghost:hover{background:var(--accent-soft)}
+.btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+
+/* Nav */
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb, var(--bg) 88%, transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:16px;min-height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:21px;color:var(--ink);text-decoration:none}
+.logo i{width:36px;height:36px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center}
+nav .links{margin-left:auto;display:flex;gap:22px;align-items:center}
+nav .links a:not(.btn){color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+nav .btn{padding:8px 16px;font-size:15px}
+.logo{white-space:nowrap}
+@media (max-width:720px){nav .links a:not(.btn){display:none}}
+@media (max-width:420px){.logo{font-size:18px}.logo i{width:32px;height:32px}}
+
+/* Hero */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding-block:64px 72px}
+.hero .copy{display:flex;flex-direction:column;gap:22px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.trust{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;color:var(--muted);font-weight:600}
+.trust span::before{content:'✓ ';color:var(--done);font-weight:800}
+.device{position:relative;border-radius:22px;background:var(--surface);border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(40,20,90,.35),0 10px 20px -12px rgba(40,20,90,.2);overflow:hidden}
+.device .bar{display:flex;gap:6px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.device .bar b{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.device .bar span{margin-left:8px}
+.device iframe{display:block;width:100%;height:560px;border:0;background:#F3F4F7}
+.device .tap{position:absolute;right:14px;bottom:14px}
+@media (max-width:900px){.hero{grid-template-columns:1fr;padding-block:40px 56px}.device iframe{height:520px}}
+
+/* Sections */
+section{padding-block:72px}
+.sec-head{display:flex;flex-direction:column;gap:12px;margin-bottom:36px;max-width:720px}
+.alt{background:var(--surface);border-block:1px solid var(--line)}
+
+.pain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.pain div{background:var(--miss-bg);color:#5a1710;border-radius:16px;padding:20px;font-weight:600}
+.pain div b{display:block;font-family:var(--display);font-size:20px;color:var(--miss);margin-bottom:4px}
+@media (max-width:800px){.pain{grid-template-columns:1fr}}
+
+.features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.feat{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:8px}
+.feat .ic{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:22px}
+.feat p{color:var(--muted);font-size:16px}
+@media (max-width:900px){.features{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.features{grid-template-columns:1fr}}
+
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:s}
+.step{counter-increment:s;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:8px}
+.step::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:grid;place-items:center;font-family:var(--display);font-size:19px}
+.step p{color:var(--muted);font-size:16px}
+@media (max-width:800px){.steps{grid-template-columns:1fr}}
+
+.privacy{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center}
+.privacy ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.privacy li{background:var(--done-bg);color:#0c4a37;border-radius:12px;padding:12px 16px;font-weight:600}
+.privacy li::before{content:'🔒 '}
+@media (max-width:800px){.privacy{grid-template-columns:1fr}}
+
+.prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+.price{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:14px}
+.price.best{border:2px solid var(--accent);box-shadow:0 20px 40px -24px rgba(91,44,184,.5);position:relative}
+.price.best::before{content:'Most popular';position:absolute;top:-13px;left:24px;background:var(--accent);color:#fff;font-size:12.5px;font-weight:700;padding:3px 12px;border-radius:999px}
+.amt{font-family:var(--display);font-weight:800;font-size:44px;line-height:1}
+.amt small{font-size:16px;font-weight:600;color:var(--muted);font-family:var(--body)}
+.amt s{font-size:20px;color:var(--muted);font-weight:600;margin-left:6px}
+.price ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:16px;flex:1}
+.price li::before{content:'✓ ';color:var(--done);font-weight:800}
+.price .who{color:var(--muted);font-size:15.5px}
+@media (max-width:900px){.prices{grid-template-columns:1fr}}
+
+.faq{display:flex;flex-direction:column;gap:10px;max-width:800px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 20px}
+summary{cursor:pointer;font-weight:700;font-size:17.5px}
+details p{margin-top:10px;color:var(--muted)}
+
+.cta{background:var(--accent);color:#fff;border-radius:24px;padding:48px 36px;display:flex;flex-direction:column;gap:18px;align-items:flex-start}
+.cta p{color:#E8E0FA;max-width:52ch}
+.cta .btn.primary{background:#fff;color:var(--accent);border-color:#fff}
+.cta .btn.ghost{color:#fff;border-color:#fff}
+.cta .btn.ghost:hover{background:rgba(255,255,255,.12)}
+
+footer{padding-block:36px 48px;color:var(--muted);font-size:14.5px}
+footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+</style>
+</head>
+<body>
+
+<nav aria-label="Main">
+  <div class="wrap">
+    <a class="logo" href="#top"><i aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></i>PT Session Tracker</a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a class="btn primary" href="app/#demo">Try the demo</a>
+    </div>
+  </div>
+</nav>
+
+<main id="top">
+  <div class="wrap hero">
+    <div class="copy">
+      <span class="eyebrow">For personal trainers &amp; small gyms</span>
+      <h1>Every session. Every workout. <em>On your phone.</em></h1>
+      <p class="lead">Stop tracking clients in a notebook. Mark sessions in two taps, record what they trained, and send each client their own progress link on WhatsApp.</p>
+      <div class="row">
+        <a class="btn primary" href="app/#demo">Try the live demo</a>
+        <a class="btn ghost" href="#pricing">See pricing</a>
+      </div>
+      <div class="trust"><span>No monthly fee</span><span>Works on any phone</span><span>Your data stays in your Google account</span></div>
+    </div>
+    <div class="device">
+      <div class="bar" aria-hidden="true"><b></b><b></b><b></b><span>Live demo: tap around, nothing is saved</span></div>
+      <iframe src="app/#demo" title="Live demo of PT Session Tracker" loading="lazy"></iframe>
+    </div>
+  </div>
+
+  <section class="alt" aria-labelledby="painH">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Sound familiar?</span>
+        <h2 id="painH">The notebook is costing you money</h2>
+      </div>
+      <div class="pain">
+        <div><b>"I only came 10 times, not 12."</b>Client disputes about how many sessions are left, with no proof either way.</div>
+        <div><b>"What did we do last week?"</b>Flipping pages to remember the last workout, weights and reps.</div>
+        <div><b>"Am I even improving?"</b>Clients drop off because they can't see their own progress.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" aria-labelledby="featH">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">What you get</span>
+        <h2 id="featH">Everything a personal trainer needs. Nothing extra.</h2>
+      </div>
+      <div class="features">
+        <div class="feat"><span class="ic" aria-hidden="true">📅</span><h3>Colour calendar per client</h3><p>Green for done, red for missed, yellow for cancelled. See a client's whole month at a glance.</p></div>
+        <div class="feat"><span class="ic" aria-hidden="true">💪</span><h3>Workouts in seconds</h3><p>Tap body parts and training type, add exercises with sets, reps and kg. "Copy last workout" saves typing.</p></div>
+        <div class="feat"><span class="ic" aria-hidden="true">💬</span><h3>Client links on WhatsApp</h3><p>Each client gets a private link to their own calendar. No app to install, no password.</p></div>
+        <div class="feat"><span class="ic" aria-hidden="true">📄</span><h3>Monthly PDF report</h3><p>Sessions done, missed, body parts trained and body weight, with your gym's name on top.</p></div>
+        <div class="feat"><span class="ic" aria-hidden="true">🎨</span><h3>Your brand</h3><p>Your gym name, your trainer name, your colour. Clients see your brand, not ours.</p></div>
+        <div class="feat"><span class="ic" aria-hidden="true">📱</span><h3>Works like an app</h3><p>Add it to your home screen on Android or iPhone. Opens in one tap, works on laptops too.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" aria-labelledby="howH">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">How it works</span>
+        <h2 id="howH">Ready in one evening</h2>
+      </div>
+      <div class="steps">
+        <div class="step"><h3>Buy &amp; get the guide</h3><p>You get the tracker link, a step-by-step setup guide and a setup video.</p></div>
+        <div class="step"><h3>Connect a Google Sheet</h3><p>Five minutes on a laptop. Or pick Done-for-you and we set it up with you on a call.</p></div>
+        <div class="step"><h3>Add clients &amp; start</h3><p>Open your private trainer link on your phone, add clients, and mark today's session.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="privH">
+    <div class="wrap privacy">
+      <div class="sec-head" style="margin:0">
+        <span class="eyebrow">Your data, your account</span>
+        <h2 id="privH">We never see your clients</h2>
+        <p class="lead">All records live in a Google Sheet in <b>your own</b> Google account. Nothing is stored on our servers, because there are none.</p>
+      </div>
+      <ul>
+        <li>Clients see only their own calendar, never other clients</li>
+        <li>Client phone numbers are never shown on client links</li>
+        <li>Shared a link by mistake? Make a new one in one tap</li>
+        <li>Open the Sheet any time, or download a backup file</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="alt" id="pricing" aria-labelledby="priceH">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Pricing</span>
+        <h2 id="priceH">Pay once. Use it for as long as you train.</h2>
+        <p class="lead">No subscription. One payment, and the tracker is yours.</p>
+      </div>
+      <div class="prices">
+        <div class="price">
+          <h3>Do it yourself</h3>
+          <p class="who">For trainers comfortable on a laptop.</p>
+          <div class="amt">₹499 <small>one time</small></div>
+          <ul><li>The full tracker</li><li>Setup guide + video</li><li>Your gym name &amp; colour</li><li>Email/WhatsApp help if you get stuck</li></ul>
+          <a class="btn ghost" data-buy="diy" href="#pricing">Buy now</a>
+        </div>
+        <div class="price best">
+          <h3>Done for you</h3>
+          <p class="who">We set it up with you, ready to use.</p>
+          <div class="amt">₹1,499 <small>one time</small></div>
+          <ul><li>Everything in Do it yourself</li><li>20-minute setup call</li><li>Your first clients added with you</li><li>30 days of WhatsApp support</li></ul>
+          <a class="btn primary" data-buy="dfy" href="#pricing">Buy now</a>
+        </div>
+        <div class="price">
+          <h3>Gym pack</h3>
+          <p class="who">For gyms with several trainers.</p>
+          <div class="amt">₹4,999 <small>one time</small></div>
+          <ul><li>Up to 5 trainers, each with their own tracker</li><li>Setup for every trainer</li><li>Gym branding on every report</li><li>60 days of WhatsApp support</li></ul>
+          <a class="btn ghost" data-buy="gym" href="#pricing">Talk to us</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" aria-labelledby="faqH">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Questions</span>
+        <h2 id="faqH">Frequently asked</h2>
+      </div>
+      <div class="faq">
+        <details><summary>Do I need to be good with computers?</summary><p>No. Daily use is all on your phone and takes a few taps. The one-time setup needs a laptop for about five minutes. If that sounds hard, choose Done for you and we'll do it with you.</p></details>
+        <details><summary>Do my clients need to install an app?</summary><p>No. They tap the link you send on WhatsApp and see their calendar in the browser.</p></details>
+        <details><summary>Is there a monthly fee?</summary><p>No. You pay once. The tracker uses a free Google Sheet in your own account, so there is nothing to renew.</p></details>
+        <details><summary>Where is my clients' data stored?</summary><p>Only in the Google Sheet in your own Google account. We have no server and cannot see your clients or their numbers.</p></details>
+        <details><summary>Why does Google say "unsafe" during setup?</summary><p>Google shows this for any script you add to your own Sheet yourself. The script can only read and write that one Sheet. The setup guide shows exactly which buttons to press.</p></details>
+        <details><summary>Can I try it before buying?</summary><p>Yes. The live demo above is the real tracker filled with sample clients. Tap anything you like.</p></details>
+        <details><summary>What if it doesn't work for me?</summary><p>Message us within 7 days of buying. If we can't get it working for you, you get a full refund.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap" style="padding-bottom:72px">
+    <div class="cta">
+      <h2>Look more professional from tomorrow</h2>
+      <p>Your clients get a clean record of every session with your gym's name on it. You never argue about session counts again.</p>
+      <div class="row">
+        <a class="btn primary" href="#pricing">Get the tracker</a>
+        <a class="btn ghost" data-buy="whatsapp" href="#pricing">Ask on WhatsApp</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="yr"></span> PT Session Tracker</span>
+    <span>Questions? <a data-buy="whatsapp" href="#pricing">Message us on WhatsApp</a></span>
+  </div>
+</footer>
+
+<script>
+// ===== Put your own links here before you share this page =====
+// Payment links from Topmate / Cosmofeed / Instamojo / Razorpay / Gumroad,
+// and your WhatsApp Business number with country code, digits only (e.g. 919876543210).
+const LINKS = {
+  diy: '',
+  dfy: '',
+  gym: '',
+  whatsappNumber: '',
+};
+// ===============================================================
+document.getElementById('yr').textContent = new Date().getFullYear();
+const wa = (text) => LINKS.whatsappNumber ? `https://wa.me/${LINKS.whatsappNumber}?text=${encodeURIComponent(text)}` : '';
+const targets = {
+  diy: LINKS.diy,
+  dfy: LINKS.dfy,
+  gym: LINKS.gym || wa('Hi, I run a gym and want to know about the PT Session Tracker Gym pack.'),
+  whatsapp: wa('Hi, I have a question about the PT Session Tracker.'),
+};
+document.querySelectorAll('[data-buy]').forEach(a => {
+  const url = targets[a.dataset.buy];
+  if(url){ a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
+});
+</script>
+</body>
+</html>

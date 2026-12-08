@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Setup guide · PT Session Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F5F4F8; --paper:#FFFFFF; --ink:#1B1830; --muted:#5D5970; --line:#E2DFEB;
+  --accent:#5B2CB8; --accent-soft:#EEE8FA; --accent-ink:#FFFFFF;
+  --tip-bg:#E3F4EC; --tip-ink:#11624A; --warn-bg:#FFF1CC; --warn-ink:#6E4A00;
+  --display:'Baloo 2','Trebuchet MS',system-ui,sans-serif;
+  --body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121019; --paper:#1B1826; --ink:#ECEAF4; --muted:#A39FB8; --line:#2E2A3E;
+    --accent:#B9A0F7; --accent-soft:#2A2442; --accent-ink:#121019;
+    --tip-bg:#15352B; --tip-ink:#7FDDB8; --warn-bg:#3A2F12; --warn-ink:#F3D58A;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6;
+  padding-inline:max(16px, env(safe-area-inset-left, 0px))}
+main{max-width:720px;margin:0 auto;padding-block:32px 64px;display:flex;flex-direction:column;gap:30px}
+a{color:var(--accent);font-weight:600;word-break:break-word}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(30px,6vw,40px);line-height:1.05;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--muted)}
+.need{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.need div{display:flex;flex-direction:column;gap:2px}
+.need b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.need span{font-weight:600}
+section{display:flex;flex-direction:column;gap:14px}
+h2{font-family:var(--display);font-weight:700;font-size:26px;line-height:1.15;margin:0;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+h2 .part{font-family:var(--body);font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+section > p{margin:0;color:var(--muted)}
+h3{font-size:17px;margin:0 0 6px}
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;counter-reset:s}
+ol.steps > li{counter-increment:s;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px 14px 56px;position:relative}
+ol.steps > li::before{content:counter(s);position:absolute;left:14px;top:13px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:14px;display:grid;place-items:center}
+ol.steps > li > b:first-child{display:block;margin-bottom:2px}
+ol.steps ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.ui{display:inline-block;font-weight:600;font-size:.92em;background:var(--accent-soft);border-radius:6px;padding:0 6px}
+.val{font-family:var(--mono);font-size:.88em;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 5px;word-break:break-all}
+.note{border-radius:12px;padding:12px 14px;font-size:15px}
+.note.tip{background:var(--tip-bg);color:var(--tip-ink)}
+.note.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:600px){.cols{grid-template-columns:1fr}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card ol{margin:0;padding-left:20px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600;min-width:150px}
+footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="eyebrow">PT Session Tracker · Setup guide</span>
+    <h1>Set up your tracker in one evening</h1>
+    <p>Thank you for buying! Follow the parts in order. Part 1 is done once on a laptop. After that, everything happens on your phone.</p>
+  </header>
+
+  <div class="need">
+    <div><b>You need</b><span>A Gmail account</span></div>
+    <div><b>Once only</b><span>A laptop, ~5 minutes</span></div>
+    <div><b>Every day</b><span>Your phone</span></div>
+  </div>
+
+  <section aria-labelledby="p1">
+    <h2 id="p1"><span class="part">Part 1 · Laptop, once</span>Connect your Google Sheet</h2>
+    <p>Sign in to the Gmail account that will keep your records. Then open your tracker link (the one in your purchase email) on the laptop.</p>
+    <ol class="steps">
+      <li><b>Copy the code.</b> On the tracker page, tap <span class="ui">Copy the code</span>.</li>
+      <li><b>Make the sheet.</b> Open <span class="val">sheets.new</span> in a new tab, then click <span class="ui">Extensions</span> → <span class="ui">Apps Script</span>. Delete what's there, paste (<span class="val">Ctrl + V</span>), and click 💾 <span class="ui">Save</span>.</li>
+      <li><b>Publish it.</b> Click <span class="ui">Deploy</span> → <span class="ui">New deployment</span>, click ⚙ and pick <span class="ui">Web app</span>. Set <b>Who has access</b> to <span class="val">Anyone</span> and click <span class="ui">Deploy</span>.
+        <ul>
+          <li>Google asks for permission: <span class="ui">Authorize access</span> → pick your account → <span class="ui">Advanced</span> → <span class="ui">Go to … (unsafe)</span> → <span class="ui">Allow</span>.</li>
+          <li>Click the <b>Web app</b> link it shows once (a tab opens saying "PT Tracker is published"), then <span class="ui">Done</span>.</li>
+        </ul>
+      </li>
+      <li><b>Get your trainer link.</b> Go back to the Google Sheet and <b>reload the page</b>. Click the new <span class="ui">PT Tracker</span> menu → <span class="ui">Get trainer link</span> → <span class="ui">Send on WhatsApp</span>, and send it to yourself.</li>
+    </ol>
+    <div class="note tip"><b>Why does Google say "unsafe"?</b> Google shows this for any script you add to your own Sheet. The script can only read and write this one Sheet. Your data never goes anywhere else.</div>
+    <div class="note tip">If <b>Get trainer link</b> asks for a Web app URL: in Apps Script click <span class="ui">Deploy</span> → <span class="ui">Manage deployments</span>, copy the URL ending in <span class="val">/exec</span>, and paste it in. It only asks once.</div>
+  </section>
+
+  <section aria-labelledby="p2">
+    <h2 id="p2"><span class="part">Part 2 · Phone</span>Open your trainer link</h2>
+    <ol class="steps">
+      <li><b>Tap the trainer link you sent yourself.</b> If it opens inside WhatsApp, tap <span class="ui">⋮</span> or <span class="ui">⋯</span> → <b>Open in Chrome</b> / <b>Open in Safari</b> first.</li>
+      <li><b>Add your gym details.</b> The tracker asks for your gym name, your name and a colour. These appear on client links and PDF reports. You can change them later in <span class="ui">Settings</span>.</li>
+      <li><b>Add it to your home screen</b> so it opens like an app:</li>
+    </ol>
+    <div class="cols">
+      <div class="card"><h3>Android (Chrome)</h3><ol><li>Tap <span class="ui">⋮</span> at the top right.</li><li>Tap <span class="ui">Add to Home screen</span>.</li><li>Tap <span class="ui">Add</span>.</li></ol></div>
+      <div class="card"><h3>iPhone (Safari)</h3><ol><li>Tap Share <span class="ui">⬆</span>.</li><li>Tap <span class="ui">Add to Home Screen</span>.</li><li>Tap <span class="ui">Add</span>.</li></ol></div>
+    </div>
+    <div class="note warn"><b>Keep your trainer link private.</b> It works like a password: anyone with it can change your records. Clients get their own, different links (Part 3).</div>
+  </section>
+
+  <section aria-labelledby="p3">
+    <h2 id="p3"><span class="part">Part 3</span>Add clients and send their links</h2>
+    <ol class="steps">
+      <li><b>Add a client.</b> Tap <span class="ui">+ Add client</span>. Enter the name, WhatsApp number and start date, then tap <span class="ui">Save</span>.</li>
+      <li><b>Send their link.</b> Open the client → <span class="ui">Share client link</span> → <span class="ui">Send on WhatsApp</span>. WhatsApp opens with the message ready. Tap send.</li>
+    </ol>
+    <p>Clients open the link with no password and no app. They see only their own calendar and training days. They never see other clients or anyone's phone number.</p>
+    <div class="note tip"><b>Sent a link to the wrong person?</b> Open that client → <span class="ui">Share client link</span> → <span class="ui">Link shared by mistake?</span> → <span class="ui">Make a new link</span>. The old link stops working straight away.</div>
+  </section>
+
+  <section aria-labelledby="p4">
+    <h2 id="p4"><span class="part">Part 4</span>Everyday use</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>To do this</th><th>Tap</th></tr></thead>
+        <tbody>
+          <tr><td>Mark today's session</td><td>Client → <span class="ui">+ Mark today</span> → body parts and training type → exercises → <span class="ui">Save</span></td></tr>
+          <tr><td>Mark another day</td><td>Tap the date on the calendar</td></tr>
+          <tr><td>Client didn't come</td><td>Tap the date → <span class="ui">✗ Missed</span> or <span class="ui">– Cancelled</span> → <span class="ui">Save</span></td></tr>
+          <tr><td>Same workout as last time</td><td>In the day form → <span class="ui">Copy last workout</span>, then change what's different</td></tr>
+          <tr><td>Monthly report (PDF)</td><td>Go to the month → <span class="ui">Print / PDF report</span> → <b>Save as PDF</b></td></tr>
+          <tr><td>Change gym name or colour</td><td><span class="ui">Settings</span> → <span class="ui">Change gym name &amp; colour</span></td></tr>
+          <tr><td>See everything in a sheet</td><td>Open your Google Sheet → tabs <b>Clients</b> and <b>Sessions</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><b>Calendar colours:</b> green = done, red = missed, yellow = cancelled, outline = today.</p>
+  </section>
+
+  <section aria-labelledby="p5">
+    <h2 id="p5"><span class="part">Part 5</span>If something goes wrong</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>You see</th><th>What to do</th></tr></thead>
+        <tbody>
+          <tr><td>"Wrong trainer key"</td><td>Your trainer link was replaced. In the Sheet: <span class="ui">PT Tracker</span> → <span class="ui">Get trainer link</span>, and open the new link.</td></tr>
+          <tr><td>"The Google Sheet did not answer properly"</td><td>In Apps Script → <span class="ui">Deploy</span> → <span class="ui">Manage deployments</span>, check <b>Who has access</b> is <b>Anyone</b>.</td></tr>
+          <tr><td>"Could not reach the Google Sheet"</td><td>No internet. Check mobile data or Wi-Fi and tap <span class="ui">Try again</span>.</td></tr>
+          <tr><td>Client says "This link no longer works"</td><td>Send them their link again from <span class="ui">Share client link</span>.</td></tr>
+          <tr><td>New phone or cleared the browser</td><td>Tap your trainer link again. Nothing is lost: your records are in your Google Sheet.</td></tr>
+          <tr><td>Trainer link leaked</td><td>In the Sheet: <span class="ui">PT Tracker</span> → <span class="ui">Make a new trainer link</span>. The old one stops working.</td></tr>
+          <tr><td>Want clients to only view, not edit</td><td>In Apps Script change <span class="val">CLIENTS_CAN_EDIT = true</span> to <span class="val">false</span>, save, then <span class="ui">Deploy</span> → <span class="ui">Manage deployments</span> → ✏ → <b>Version: New version</b> → <span class="ui">Deploy</span>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note tip"><b>Monthly habit:</b> <span class="ui">Settings</span> → <span class="ui">Save backup file</span>. Google Sheets also keeps its own history under File → Version history.</div>
+  </section>
+
+  <footer>Stuck? Reply to your purchase email or message us on WhatsApp, and we'll help you finish setup.</footer>
+</main>
+</body>
+</html>
