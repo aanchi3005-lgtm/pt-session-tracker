@@ -347,6 +347,10 @@ dialog form{display:flex;flex-direction:column;gap:14px;padding:18px}
 <dialog id="clientDlg" aria-labelledby="cdTitle">
   <form id="clientForm" method="dialog">
     <div class="row"><h2 id="cdTitle" class="spacer">Client</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+    <div id="cdPickBox" class="field" hidden>
+      <button type="button" class="btn primary" id="cdPick">📱 Pick from phone contacts</button>
+      <p class="hint">Pick one person to fill the form, or pick several to add them all at once.</p>
+    </div>
     <div class="field"><label for="cdName">Name</label><input type="text" id="cdName" required autocomplete="off"></div>
     <div class="grid2">
       <div class="field"><label for="cdPhone">WhatsApp number</label><input type="tel" id="cdPhone" placeholder="98765 43210" autocomplete="off"></div>
@@ -1017,10 +1021,61 @@ function openClient(c){
   $('#cdPhone').value = c ? c.phone : '';
   $('#cdStart').value = c ? c.start : ymd(new Date());
   $('#cdDelete').hidden = !c;
+  // The phone's contact picker exists in Chrome on Android. Elsewhere the button stays hidden.
+  $('#cdPickBox').hidden = !!c || !canPickContacts();
   setMsg($('#cdMsg'), '');
   cdlg.showModal();
 }
 $('#addClientBtn').onclick = () => openClient(null);
+
+// ----- Add clients from the phone's contacts -----
+const canPickContacts = () => !!(navigator.contacts && navigator.contacts.select);
+const last10 = p => String(p || '').replace(/\D/g, '').slice(-10);
+function tidyPhone(t){
+  const raw = String(t || '').trim();
+  let d = raw.replace(/\D/g, '');
+  if(d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  else if(d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return d.length === 10 ? `${d.slice(0,5)} ${d.slice(5)}` : raw;   // Indian mobile → "98765 43210"; others as they are
+}
+const existingByPhone = phone => { const k = last10(phone); return k.length === 10 ? S.clients.find(c => last10(c.phone) === k) : null; };
+$('#cdPick').onclick = async () => {
+  let picked;
+  try{ picked = await navigator.contacts.select(['name', 'tel'], {multiple: true}); }
+  catch(e){ setMsg($('#cdMsg'), 'Could not open your contacts. Type the name and number instead.', 'err'); return; }
+  if(!picked || !picked.length) return;   // closed without picking
+  const people = picked.map(p => ({name: ((p.name || [])[0] || '').trim(), phone: tidyPhone((p.tel || [])[0])}))
+    .filter(p => p.name || p.phone);
+  if(people.length === 1){
+    const p = people[0], dup = existingByPhone(p.phone);
+    $('#cdName').value = p.name; $('#cdPhone').value = p.phone;
+    setMsg($('#cdMsg'), dup ? `${dup.name} already has this number. Save only if this is a different person.` : 'Check the name, then tap Save.', dup ? 'err' : 'ok');
+    $('#cdName').focus();
+    return;
+  }
+  // Several people: add them all now, skipping anyone already in the list.
+  const start = $('#cdStart').value || ymd(new Date());
+  let added = 0, skipped = [], firstId = null;
+  $('#cdPick').disabled = true;
+  try{
+    for(const p of people){
+      if(!p.name){ skipped.push(p.phone); continue; }
+      const dup = existingByPhone(p.phone);
+      if(dup){ skipped.push(p.name); continue; }
+      setMsg($('#cdMsg'), `Adding ${added + 1} of ${people.length}…`);
+      const c = {id: rid(10), token: rid(24), name: p.name, phone: p.phone, start, created: ymd(new Date())};
+      await api({action:'saveClient', client:c});
+      S.clients.push(c); added++; firstId = firstId || c.id;
+    }
+    if(firstId) S.selId = firstId;
+    renderAll();
+    if(!skipped.length){ cdlg.close(); return; }
+    setMsg($('#cdMsg'), `Added ${added}. Skipped ${skipped.length} already in your list or without a name: ${skipped.join(', ')}.`, added ? 'ok' : 'err');
+  }catch(err){
+    renderAll();
+    setMsg($('#cdMsg'), `Added ${added}, then stopped: ${err.message}`, 'err');
+  }finally{ $('#cdPick').disabled = false; }
+};
 $('#clientForm').onsubmit = async e => {
   e.preventDefault();
   const name = $('#cdName').value.trim();
