@@ -117,11 +117,12 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
   <section aria-labelledby="p3">
     <h2 id="p3"><span class="part">Part 3</span>Add clients and send their links</h2>
     <ol class="steps">
-      <li><b>Add a client.</b> Tap <span class="ui">+ Add client</span>. Enter the name, WhatsApp number and start date, then tap <span class="ui">Save</span>.
+      <li><b>Add a client.</b> Tap <span class="ui">+ Add client</span>. Enter the name, WhatsApp number and start date. Tap the days they train (for example <span class="ui">Mon</span> <span class="ui">Wed</span> <span class="ui">Fri</span>) so they show up on your <b>Today</b> screen. Then tap <span class="ui">Save</span>.
         <ul><li><b>Android phones:</b> tap <span class="ui">📱 Pick from phone contacts</span> instead of typing. Pick one person to fill the form, or tick several to add them all at once.</li></ul></li>
+      <li><b>Add their package.</b> Open the client → <span class="ui">+ New package</span>. Tap the number of sessions (8, 12, 16, 24), type the price, pick how long it is valid, and type what they paid today. The tracker now counts sessions left and fees due by itself.</li>
       <li><b>Send their link.</b> Open the client → <span class="ui">Share client link</span> → <span class="ui">Send on WhatsApp</span>. WhatsApp opens with the message ready. Tap send.</li>
     </ol>
-    <p>Clients open the link with no password and no app. They see only their own calendar and training days. They never see other clients or anyone's phone number.</p>
+    <p>Clients open the link with no password and no app. They see only their own calendar, training days and package (sessions left, fees paid). They never see other clients or anyone's phone number.</p>
     <div class="note tip"><b>Sent a link to the wrong person?</b> Open that client → <span class="ui">Share client link</span> → <span class="ui">Link shared by mistake?</span> → <span class="ui">Make a new link</span>. The old link stops working straight away.</div>
   </section>
 
@@ -131,13 +132,19 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
       <table>
         <thead><tr><th>To do this</th><th>Tap</th></tr></thead>
         <tbody>
-          <tr><td>Mark today's session</td><td>Client → <span class="ui">+ Mark today</span> → body parts and training type → exercises → <span class="ui">Save</span></td></tr>
+          <tr><td>Mark who came today</td><td><span class="ui">🏠 Today</span> → <span class="ui">✓ Came</span> next to the name (or <span class="ui">✗</span> if they didn't come). Tapped by mistake? <span class="ui">Undo</span></td></tr>
+          <tr><td>Add today's workout</td><td><span class="ui">🏠 Today</span> → <span class="ui">+ Workout</span>, or Client → <span class="ui">+ Mark today</span> → body parts → exercises → <span class="ui">Save</span></td></tr>
           <tr><td>Mark another day</td><td>Tap the date on the calendar</td></tr>
           <tr><td>Client didn't come</td><td>Tap the date → <span class="ui">✗ Missed</span> or <span class="ui">– Cancelled</span> → <span class="ui">Save</span></td></tr>
+          <tr><td>Client paid fees</td><td>Client → <span class="ui">+ Add payment</span> → amount → Cash / UPI / Card → <span class="ui">Save</span></td></tr>
+          <tr><td>Package finished, renew it</td><td>Client → <span class="ui">+ New package</span> (it copies the last package's sessions and price)</td></tr>
+          <tr><td>Remind about renewal or fees</td><td><span class="ui">🏠 Today</span> → <b>Needs attention</b> → <span class="ui">💬 Remind</span>. WhatsApp opens with a polite message ready</td></tr>
+          <tr><td>Use Hindi (Hinglish)</td><td>Tap <span class="ui">Hinglish</span> at the top. Tap <span class="ui">English</span> to switch back. Reminders are sent in the language you picked</td></tr>
+          <tr><td>Count no-shows in the package</td><td><span class="ui">Settings</span> → <span class="ui">Change gym name &amp; colour</span> → tick <b>Count missed sessions</b></td></tr>
           <tr><td>Same workout as last time</td><td>In the day form → <span class="ui">Copy last workout</span>, then change what's different</td></tr>
           <tr><td>Monthly report (PDF)</td><td>Go to the month → <span class="ui">Print / PDF report</span> → <b>Save as PDF</b></td></tr>
           <tr><td>Change gym name or colour</td><td><span class="ui">Settings</span> → <span class="ui">Change gym name &amp; colour</span></td></tr>
-          <tr><td>See everything in a sheet</td><td>Open your Google Sheet → tabs <b>Clients</b> and <b>Sessions</b></td></tr>
+          <tr><td>See everything in a sheet</td><td>Open your Google Sheet → tabs <b>Clients</b>, <b>Sessions</b>, <b>Packages</b> and <b>Payments</b></td></tr>
         </tbody>
       </table>
     </div>
@@ -161,6 +168,14 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
       </table>
     </div>
     <div class="note tip"><b>Monthly habit:</b> <span class="ui">Settings</span> → <span class="ui">Save backup file</span>. Google Sheets also keeps its own history under File → Version history.</div>
+    <h3 id="update" style="margin-top:24px">Update to Version 2 (only if you set up before December 2026)</h3>
+    <p>The tracker on your phone updates by itself. The code inside your Google Sheet does not, so if the tracker says <i>"Your Google Sheet has the older tracker code"</i>, do this once on a laptop (3 minutes). Your records stay as they are.</p>
+    <ol class="steps">
+      <li>Open the tracker → <span class="ui">Settings</span> → <span class="ui">Copy the code</span>.</li>
+      <li>Open your Google Sheet → <span class="ui">Extensions</span> → <span class="ui">Apps Script</span>. Select all the old code, delete it, paste the new code, and click 💾 <span class="ui">Save</span>.</li>
+      <li>Click <span class="ui">Deploy</span> → <span class="ui">Manage deployments</span> → ✏ (edit) → <b>Version: New version</b> → <span class="ui">Deploy</span>. Don't make a <i>new deployment</i>: editing keeps your trainer link and all client links working.</li>
+      <li>Reload the tracker on your phone. The message is gone, and <b>Packages</b> and <b>Payments</b> tabs appear in the Sheet the first time you use them.</li>
+    </ol>
   </section>
 
   <footer>Stuck? Reply to your purchase email or message us on WhatsApp, and we'll help you finish setup.</footer>

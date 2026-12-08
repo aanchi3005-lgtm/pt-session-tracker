@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Mark personal training days and record what each client trained.">
+<meta name="description" content="Mark personal training days, track session packages and fees, and send clients their records.">
 <meta name="robots" content="noindex">
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}</style>
 <title>PT Session Tracker</title>
@@ -46,6 +46,7 @@ a{color:var(--accent)}
 .logo{flex:none;width:44px;height:44px;border-radius:12px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
 h1{font-family:var(--display);font-weight:700;font-size:28px;line-height:1.05;margin:0}
 .top p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.top-actions{display:flex;gap:6px;flex:none}
 h2{font-family:var(--display);font-weight:700;font-size:20px;line-height:1.2;margin:0}
 h3{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0}
 
@@ -54,10 +55,14 @@ h3{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
 .cols.single{grid-template-columns:1fr}
 @media (max-width:860px){
   .cols{grid-template-columns:1fr}
-  .cols.picked #clientPane{display:none}
-  .cols:not(.picked):not(.single) #detail{display:none}
+  .cols.v-list #detail{display:none}
+  .cols:not(.v-list) #clientPane{display:none}
 }
 @media (min-width:861px){.back-btn{display:none!important}}
+
+.tabs{display:flex;gap:8px;margin-top:14px}
+.tabs button{font:inherit;font-weight:700;font-size:15px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:8px 18px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 
 .btn{font:inherit;font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;white-space:nowrap}
 .btn:hover{border-color:var(--accent)}
@@ -67,11 +72,13 @@ h3{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .btn.small{padding:5px 10px;font-size:13px}
 .btn.wa{background:#1F9E55;border-color:#1F9E55;color:#fff}
+.btn.came{background:var(--done);border-color:var(--done);color:var(--bg);font-size:16px;font-weight:700;padding:10px 18px;min-height:44px}
+.btn.miss{color:var(--miss);min-height:44px;min-width:44px;font-size:16px}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
 .field>label,.lbl{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
-input[type=text],input[type=tel],input[type=date],input[type=number],input[type=url],input[type=search],textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+input[type=text],input[type=tel],input[type=date],input[type=number],input[type=url],input[type=search],textarea,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
 textarea{resize:vertical}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .status{margin:0;font-size:13.5px;color:var(--muted);min-height:1em}
@@ -79,6 +86,8 @@ textarea{resize:vertical}
 .hint{margin:0;font-size:13.5px;color:var(--muted)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .spacer{flex:1}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14.5px;cursor:pointer}
+.check input{margin-top:3px;width:18px;height:18px;flex:none}
 
 /* Setup */
 #setup{margin-block:16px 40px;display:grid;gap:16px;grid-template-columns:1.4fr 1fr;align-items:start}
@@ -100,6 +109,10 @@ textarea{resize:vertical}
 .citem b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .citem small{display:block;color:var(--muted);font-size:12.5px}
 .empty{padding:28px 18px;text-align:center;color:var(--muted)}
+.badge{display:inline-block;border-radius:999px;padding:0 8px;font-size:12px;font-weight:700;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.badge.good{background:var(--done-bg);color:var(--done)}
+.badge.warn{background:var(--canc-bg);color:var(--canc)}
+.badge.bad{background:var(--miss-bg);color:var(--miss)}
 
 /* Detail */
 #detail{padding:18px;display:flex;flex-direction:column;gap:16px;min-width:0}
@@ -144,10 +157,36 @@ button.scard:hover{border-color:var(--accent)}
 @keyframes flash{0%,40%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:none}}
 .scard .top2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .scard .date{font-weight:700}
-.pill{font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;white-space:nowrap}
 .pill.done{background:var(--done-bg);color:var(--done)} .pill.missed{background:var(--miss-bg);color:var(--miss)} .pill.cancelled{background:var(--canc-bg);color:var(--canc)}
 .scard ul{margin:0;padding-left:18px;font-size:14px}
 .scard .note{font-size:14px;color:var(--muted);white-space:pre-wrap}
+
+/* Package card */
+.pkg{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--surface-2)}
+.pkg .nums{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
+.pkg .big{font-family:var(--display);font-size:30px;font-weight:700;line-height:1}
+.pkg .big.warn{color:var(--canc)} .pkg .big.bad{color:var(--miss)} .pkg .big.good{color:var(--done)}
+.pkg .sub{font-size:13px;color:var(--muted)}
+.bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.hist{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.hrow{width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button.hrow{cursor:pointer}
+button.hrow:hover{border-color:var(--accent)}
+details.more>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted)}
+
+/* Today */
+.tsec{display:flex;flex-direction:column;gap:10px}
+.tlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.trow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.trow.marked{background:var(--surface-2)}
+.tname{flex:1 1 110px;display:flex;gap:10px;align-items:center;font:inherit;color:var(--ink);background:none;border:0;text-align:left;cursor:pointer;padding:0;min-width:0}
+.tname b{display:block;font-size:16px}
+.tname small{display:flex;gap:4px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.tact{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.alert-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-radius:12px;padding:10px 12px;background:var(--canc-bg)}
+.alert-row .tname b{color:var(--ink)}
 
 /* Dialogs */
 dialog{border:0;border-radius:16px;padding:0;background:var(--surface);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
@@ -189,7 +228,7 @@ dialog form{display:flex;flex-direction:column;gap:14px;padding:18px}
 .rp-head{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid var(--brand,#5B2CB8);padding-bottom:8px;margin-bottom:10px}
 .rp-gym{font-family:var(--display);font-weight:700;font-size:22pt;line-height:1;color:var(--brand,#5B2CB8)}
 .rp-head .r{text-align:right;font-size:10.5pt}
-.rp-stats{display:flex;gap:18px;margin:8px 0 10px;font-size:11pt}
+.rp-stats{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 10px;font-size:11pt}
 .rp-stats b{font-size:14pt}
 .rp-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:12px}
 .rp-cal div{border:1px solid #ccc;border-radius:4px;min-height:34px;padding:2px 4px;font-size:8.5pt;line-height:1.2}
@@ -212,22 +251,29 @@ dialog form{display:flex;flex-direction:column;gap:14px;padding:18px}
     <div class="logo" aria-hidden="true">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>
     </div>
-    <div>
+    <div style="min-width:0">
       <h1 id="gymName"></h1>
       <p id="tagline"></p>
     </div>
   </div>
-  <button class="btn small" type="button" id="settingsBtn" hidden>Settings</button>
+  <div class="top-actions">
+    <button class="btn small" type="button" id="langBtn" lang="hi"></button>
+    <button class="btn small" type="button" id="settingsBtn" hidden data-t="settings"></button>
+  </div>
 </header>
 
 <main class="wrap">
   <div class="banner demo-bar" id="demoBar" hidden>
-    <span class="spacer"><b>This is a demo</b> with sample clients. Try anything: nothing is saved.</span>
-    <button class="btn small primary" type="button" id="exitDemo">Start my own tracker</button>
+    <span class="spacer" data-th="demoBar"></span>
+    <button class="btn small primary" type="button" id="exitDemo" data-t="exitDemo"></button>
   </div>
+  <nav class="tabs" id="tabs" hidden aria-label="Views">
+    <button type="button" data-tab="today" data-t="tabToday"></button>
+    <button type="button" data-tab="clients" data-t="tabClients"></button>
+  </nav>
   <p id="loadMsg" class="status" role="status" style="margin-top:16px"></p>
 
-  <!-- First-time setup / settings -->
+  <!-- First-time setup / settings (done once by the person who sets it up, in English) -->
   <section id="setup" hidden>
     <div class="panel card">
       <div class="banner" id="trainerBanner"><b>Trainer?</b> You don't need to set anything up. Open the trainer link you were sent on WhatsApp, and your phone is ready.</div>
@@ -283,8 +329,8 @@ dialog form{display:flex;flex-direction:column;gap:14px;padding:18px}
   <!-- Main app -->
   <div class="cols" id="app" hidden>
     <aside class="panel" id="clientPane" aria-label="Clients">
-      <div class="row"><h2 class="spacer">Clients</h2><button class="btn small primary" type="button" id="addClientBtn">+ Add client</button></div>
-      <input type="search" id="searchIn" placeholder="Search by name" aria-label="Search clients">
+      <div class="row"><h2 class="spacer" data-t="clients"></h2><button class="btn small primary" type="button" id="addClientBtn" data-t="addClient"></button></div>
+      <input type="search" id="searchIn" data-tp="search" data-tl="search">
       <ul class="clist" id="clist"></ul>
     </aside>
     <section class="panel" id="detail" aria-live="polite"></section>
@@ -296,16 +342,17 @@ dialog form{display:flex;flex-direction:column;gap:14px;padding:18px}
 <!-- Gym details dialog -->
 <dialog id="brandDlg" aria-labelledby="bdTitle">
   <form id="brandForm" method="dialog">
-    <div class="row"><h2 id="bdTitle" class="spacer">Your gym details</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
-    <p class="hint">Shown at the top of the tracker, on your clients' links and on PDF reports. You can change it any time in Settings.</p>
-    <div class="field"><label for="bdGym">Gym or studio name</label><input type="text" id="bdGym" maxlength="60" autocomplete="organization" placeholder="e.g. Iron Core Fitness"></div>
-    <div class="field"><label for="bdTrainer">Trainer name</label><input type="text" id="bdTrainer" maxlength="60" autocomplete="name" placeholder="e.g. Rahul Sharma"></div>
-    <div class="field"><span class="lbl" id="bdColLbl">Colour</span><div class="swatches" id="bdColors" role="radiogroup" aria-labelledby="bdColLbl"></div></div>
+    <div class="row"><h2 id="bdTitle" class="spacer" data-t="bdTitle"></h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+    <p class="hint" data-t="bdHint"></p>
+    <div class="field"><label for="bdGym" data-t="bdGym"></label><input type="text" id="bdGym" maxlength="60" autocomplete="organization" placeholder="e.g. Iron Core Fitness"></div>
+    <div class="field"><label for="bdTrainer" data-t="bdTrainer"></label><input type="text" id="bdTrainer" maxlength="60" autocomplete="name" placeholder="e.g. Rahul Sharma"></div>
+    <div class="field"><span class="lbl" id="bdColLbl" data-t="bdColour"></span><div class="swatches" id="bdColors" role="radiogroup" aria-labelledby="bdColLbl"></div></div>
+    <label class="check"><input type="checkbox" id="bdMissed"><span data-t="bdMissed"></span></label>
     <p class="status" id="bdMsg" role="status"></p>
     <div class="dlg-actions">
       <span class="spacer"></span>
-      <button type="button" class="btn" data-close>Later</button>
-      <button type="submit" class="btn primary" id="bdSave">Save</button>
+      <button type="button" class="btn" data-close data-t="later"></button>
+      <button type="submit" class="btn primary" id="bdSave" data-t="save"></button>
     </div>
   </form>
 </dialog>
@@ -313,31 +360,31 @@ dialog form{display:flex;flex-direction:column;gap:14px;padding:18px}
 <!-- Training day dialog -->
 <dialog id="sessionDlg" aria-labelledby="sdTitle">
   <form id="sessionForm" method="dialog">
-    <div class="row"><h2 id="sdTitle" class="spacer">Training day</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
-    <div class="field"><label for="sdDate">Date</label><input type="date" id="sdDate" required></div>
-    <div class="field"><span class="lbl" id="sdStatusLbl">Status</span>
+    <div class="row"><h2 id="sdTitle" class="spacer"></h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+    <div class="field"><label for="sdDate" data-t="date"></label><input type="date" id="sdDate" required></div>
+    <div class="field"><span class="lbl" id="sdStatusLbl" data-t="status"></span>
       <div class="seg" id="sdStatus" role="group" aria-labelledby="sdStatusLbl">
-        <button type="button" data-v="done">✓ Done</button><button type="button" data-v="missed">✗ Missed</button><button type="button" data-v="cancelled">– Cancelled</button>
+        <button type="button" data-v="done" data-t="segDone"></button><button type="button" data-v="missed" data-t="segMissed"></button><button type="button" data-v="cancelled" data-t="segCancelled"></button>
       </div>
     </div>
     <div id="sdDoneBits" class="field" style="gap:14px">
-      <div class="field"><span class="lbl">Body parts trained</span><div class="chips" id="sdParts"></div>
-        <input type="text" id="sdOther" placeholder="Other body parts (e.g. Calves, Neck)" autocomplete="off"></div>
-      <div class="field"><span class="lbl">Training type</span><div class="chips" id="sdTypes"></div></div>
-      <div class="field"><span class="lbl">Exercises</span>
-        <div class="exrow exhead" aria-hidden="true"><span>Exercise</span><span>Sets</span><span>Reps</span><span>kg</span><span></span></div>
+      <div class="field"><span class="lbl" data-t="parts"></span><div class="chips" id="sdParts"></div>
+        <input type="text" id="sdOther" data-tp="otherParts" autocomplete="off"></div>
+      <div class="field"><span class="lbl" data-t="types"></span><div class="chips" id="sdTypes"></div></div>
+      <div class="field"><span class="lbl" data-t="exercises"></span>
+        <div class="exrow exhead" aria-hidden="true"><span data-t="exName"></span><span data-t="sets"></span><span data-t="reps"></span><span>kg</span><span></span></div>
         <div id="sdEx" class="field" style="gap:6px"></div>
-        <div class="row"><button type="button" class="btn small" id="sdAddEx">+ Add exercise</button><button type="button" class="btn small" id="sdRepeat">Copy last workout</button></div>
+        <div class="row"><button type="button" class="btn small" id="sdAddEx" data-t="addEx"></button><button type="button" class="btn small" id="sdRepeat" data-t="copyLast"></button></div>
       </div>
-      <div class="grid2"><div class="field"><label for="sdWeight">Client's body weight (kg)</label><input type="number" id="sdWeight" inputmode="decimal" step="0.1" min="0" placeholder="Optional"></div></div>
+      <div class="grid2"><div class="field"><label for="sdWeight" data-t="weight"></label><input type="number" id="sdWeight" inputmode="decimal" step="0.1" min="0" data-tp="optional"></div></div>
     </div>
-    <div class="field"><label for="sdNotes">Notes</label><textarea id="sdNotes" rows="2" placeholder="e.g. knee pain, skipped squats"></textarea></div>
+    <div class="field"><label for="sdNotes" data-t="notes"></label><textarea id="sdNotes" rows="2" data-tp="notesPh"></textarea></div>
     <p class="status" id="sdMsg" role="status"></p>
     <div class="dlg-actions">
-      <button type="button" class="btn danger" id="sdDelete">Delete</button>
+      <button type="button" class="btn danger" id="sdDelete" data-t="delete"></button>
       <span class="spacer"></span>
-      <button type="button" class="btn" data-close>Cancel</button>
-      <button type="submit" class="btn primary" id="sdSave">Save</button>
+      <button type="button" class="btn" data-close data-t="cancel"></button>
+      <button type="submit" class="btn primary" id="sdSave" data-t="save"></button>
     </div>
   </form>
 </dialog>
@@ -346,22 +393,71 @@ dialog form{display:flex;flex-direction:column;gap:14px;padding:18px}
 <!-- Client dialog -->
 <dialog id="clientDlg" aria-labelledby="cdTitle">
   <form id="clientForm" method="dialog">
-    <div class="row"><h2 id="cdTitle" class="spacer">Client</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+    <div class="row"><h2 id="cdTitle" class="spacer"></h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
     <div id="cdPickBox" class="field" hidden>
-      <button type="button" class="btn primary" id="cdPick">📱 Pick from phone contacts</button>
-      <p class="hint">Pick one person to fill the form, or pick several to add them all at once.</p>
+      <button type="button" class="btn primary" id="cdPick" data-t="pick"></button>
+      <p class="hint" data-t="pickHint"></p>
     </div>
-    <div class="field"><label for="cdName">Name</label><input type="text" id="cdName" required autocomplete="off"></div>
+    <div class="field"><label for="cdName" data-t="name"></label><input type="text" id="cdName" required autocomplete="off"></div>
     <div class="grid2">
-      <div class="field"><label for="cdPhone">WhatsApp number</label><input type="tel" id="cdPhone" placeholder="98765 43210" autocomplete="off"></div>
-      <div class="field"><label for="cdStart">Start date</label><input type="date" id="cdStart"></div>
+      <div class="field"><label for="cdPhone" data-t="phone"></label><input type="tel" id="cdPhone" placeholder="98765 43210" autocomplete="off"></div>
+      <div class="field"><label for="cdStart" data-t="startDate"></label><input type="date" id="cdStart"></div>
     </div>
+    <div class="field"><span class="lbl" data-t="days"></span><div class="chips" id="cdDays"></div><p class="hint" data-t="daysHint"></p></div>
     <p class="status" id="cdMsg" role="status"></p>
     <div class="dlg-actions">
-      <button type="button" class="btn danger" id="cdDelete">Delete client</button>
+      <button type="button" class="btn danger" id="cdDelete" data-t="delClient"></button>
       <span class="spacer"></span>
-      <button type="button" class="btn" data-close>Cancel</button>
-      <button type="submit" class="btn primary" id="cdSave">Save</button>
+      <button type="button" class="btn" data-close data-t="cancel"></button>
+      <button type="submit" class="btn primary" id="cdSave" data-t="save"></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Package dialog -->
+<dialog id="pkgDlg" aria-labelledby="pdTitle">
+  <form id="pkgForm" method="dialog">
+    <div class="row"><h2 id="pdTitle" class="spacer"></h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+    <div class="field"><label for="pdSessions" data-t="pdSessions"></label>
+      <div class="chips" id="pdSessChips"></div>
+      <input type="number" id="pdSessions" inputmode="numeric" min="1" max="500" step="1"></div>
+    <div class="grid2">
+      <div class="field"><label for="pdPrice" data-t="pdPrice"></label><input type="number" id="pdPrice" inputmode="numeric" min="0" step="1" placeholder="6000"></div>
+      <div class="field"><label for="pdStart" data-t="pdStart"></label><input type="date" id="pdStart"></div>
+    </div>
+    <div class="field"><label for="pdValid" data-t="pdValid"></label>
+      <div class="chips" id="pdValidChips"></div>
+      <input type="date" id="pdValid"></div>
+    <div class="field" id="pdPaidBox"><label for="pdPaid" data-t="pdPaid"></label>
+      <div class="grid2"><input type="number" id="pdPaid" inputmode="numeric" min="0" step="1" placeholder="0"><div class="chips" id="pdPaidMethod"></div></div></div>
+    <div class="field"><label for="pdNote" data-t="note"></label><input type="text" id="pdNote" maxlength="200" autocomplete="off"></div>
+    <p class="status" id="pdMsg" role="status"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="pdDelete" data-t="delPkg"></button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close data-t="cancel"></button>
+      <button type="submit" class="btn primary" id="pdSave" data-t="save"></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Payment dialog -->
+<dialog id="payDlg" aria-labelledby="pyTitle">
+  <form id="payForm" method="dialog">
+    <div class="row"><h2 id="pyTitle" class="spacer"></h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+    <div class="grid2">
+      <div class="field"><label for="pyAmount" data-t="pyAmount"></label><input type="number" id="pyAmount" inputmode="numeric" min="1" step="1"></div>
+      <div class="field"><label for="pyDate" data-t="date"></label><input type="date" id="pyDate"></div>
+    </div>
+    <div class="field"><span class="lbl" data-t="pyMethod"></span><div class="chips" id="pyMethod"></div></div>
+    <div class="field" id="pyPkgBox"><label for="pyPkg" data-t="pyPkg"></label><select id="pyPkg"></select></div>
+    <div class="field"><label for="pyNote" data-t="note"></label><input type="text" id="pyNote" maxlength="200" autocomplete="off"></div>
+    <p class="status" id="pyMsg" role="status"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="pyDelete" data-t="delPay"></button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close data-t="cancel"></button>
+      <button type="submit" class="btn primary" id="pySave" data-t="save"></button>
     </div>
   </form>
 </dialog>
@@ -369,17 +465,17 @@ dialog form{display:flex;flex-direction:column;gap:14px;padding:18px}
 <!-- Share dialog -->
 <dialog id="shareDlg" aria-labelledby="shTitle">
   <form method="dialog">
-    <div class="row"><h2 id="shTitle" class="spacer">Client's link</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+    <div class="row"><h2 id="shTitle" class="spacer" data-t="shTitle"></h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
     <p class="hint" id="shHint"></p>
     <div class="linkbox" id="shLink"></div>
     <div class="row">
-      <a class="btn wa" id="shWa" target="_blank" rel="noopener">Send on WhatsApp</a>
-      <button type="button" class="btn" id="shCopy">Copy link</button>
+      <a class="btn wa" id="shWa" target="_blank" rel="noopener" data-t="sendWa"></a>
+      <button type="button" class="btn" id="shCopy" data-t="copyLink"></button>
     </div>
     <p class="status" id="shMsg" role="status"></p>
-    <details><summary style="cursor:pointer;font-size:13.5px;color:var(--muted)">Link shared by mistake?</summary>
-      <p class="hint" style="margin-top:6px">Make a new link. The old link stops working straight away.</p>
-      <button type="button" class="btn small danger" id="shNew" style="margin-top:6px">Make a new link</button>
+    <details><summary style="cursor:pointer;font-size:13.5px;color:var(--muted)" data-t="mistake"></summary>
+      <p class="hint" style="margin-top:6px" data-t="mistakeHint"></p>
+      <button type="button" class="btn small danger" id="shNew" style="margin-top:6px" data-t="newLink"></button>
     </details>
   </form>
 </dialog>
@@ -390,17 +486,180 @@ dialog form{display:flex;flex-direction:column;gap:14px;padding:18px}
 // The gym name, trainer name and colour are set by each buyer inside the app (Settings → Gym details).
 const CONFIG = {
   colors: [['Purple','#5B2CB8'],['Blue','#1D5FD1'],['Teal','#0E7472'],['Green','#2E7D32'],['Orange','#C2410C'],['Red','#B91C1C'],['Pink','#BE185D'],['Charcoal','#2B3140']],
-  demoBrand: {gym:'Demo Fitness Studio', trainer:'Coach Rahul', color:'#0E7472'},
+  demoBrand: {gym:'Demo Fitness Studio', trainer:'Coach Rahul', color:'#0E7472', countMissed:false},
+  packageSizes: [8, 12, 16, 24],
+  payMethods: ['Cash', 'UPI', 'Card', 'Other'],
   bodyParts: ['Shoulders','Back','Glutes','Legs','Chest','Arms','Core / Abs','Full body'],
   trainingTypes: ['Strength','Cardio','HIIT','Functional','Stretching / Mobility','Warm-up'],
   exercises: ['Bench press','Incline dumbbell press','Push-ups','Chest fly','Cable crossover','Pull-ups','Lat pulldown','Seated row','Bent-over row','Deadlift','Back extension','Shoulder press','Lateral raise','Front raise','Rear delt fly','Shrugs','Squat','Leg press','Lunges','Leg extension','Leg curl','Romanian deadlift','Calf raise','Hip thrust','Glute bridge','Cable kickback','Bulgarian split squat','Bicep curl','Hammer curl','Tricep pushdown','Skull crushers','Dips','Plank','Crunches','Leg raises','Russian twist','Treadmill','Cycling','Rowing machine','Skipping','Burpees','Kettlebell swing','Stretching'],
 };
 // ===========================================================
 
-const STATUS = {done:'Done', missed:'Missed', cancelled:'Cancelled'};
+// ================= Words: English and Hinglish =================
+const WORDS = {
+  en: {
+    langOther:'Hinglish', settings:'Settings', yourGym:'Your gym', ptTracker:'Personal training tracker',
+    tagline:'Personal training · Trainer: {trainer}', addBrandLink:'Add your gym name and colour',
+    demoBar:'<b>This is a demo</b> with sample clients. Try anything: nothing is saved.', exitDemo:'Start my own tracker',
+    tabToday:'🏠 Today', tabClients:'👥 Clients', clients:'Clients', addClient:'+ Add client', search:'Search by name',
+    noClients:'No clients yet.<br>Tap <b>+ Add client</b> to start.', noMatch:'No client matches “{q}”.',
+    last:'Last: {date}', nDone1:'1 session done', nDone:'{n} sessions done',
+    st_done:'Done', st_missed:'Missed', st_cancelled:'Cancelled',
+    left:'{n} left', due:'₹{amt} due', ended:'Package over', expired:'Expired',
+    // Today
+    today:'Today', markedOf:'{a} of {b} marked', coming:'Coming today', came:'✓ Came', notCame:'Did not come',
+    undo:'Undo', addWorkout:'+ Workout', editWorkout:'Workout ✓', undoConfirm:'Remove today\'s entry for {name}? The workout details will be deleted too.',
+    noneToday:'No one is scheduled today. Set each client\'s training days (open the client → Edit) to see who is coming.',
+    everyone:'Everyone else', attention:'Needs attention', allGood:'All good: no packages ending and no fees due.',
+    remind:'💬 Remind', noPhone:'Add a WhatsApp number to send reminders.',
+    al_finished:'Package over', al_low1:'1 session left', al_low:'{n} sessions left', al_due:'₹{amt} fee due',
+    al_expired:'Package ended {date}', al_expiring:'Package ends {date}',
+    welcome:'Welcome{name}', addFirst:'Add your first client to start marking training days.', pickClient:'Pick a client to see their training calendar.',
+    // Client detail
+    back:'‹ Back', edit:'Edit', hiName:'Hi, {name}', since:'Since {date}', total1:'1 session done in total', total:'{n} sessions done in total',
+    prevMonth:'Previous month', nextMonth:'Next month', todayBtn:'Today', markToday:'+ Mark today', share:'Share client link', print:'Print / PDF report',
+    legendDone:'Done', legendMissed:'Missed', legendCancelled:'Cancelled',
+    statDone:'Done in {mon}', statMissed:'Missed', statCancelled:'Cancelled', statWeight:'Latest body weight (kg)',
+    partsIn:'Body parts trained in {mon}', nothingYet:'Nothing recorded this month yet.', trainingDays:'Training days',
+    noDaysIn:'No training days in {mon} yet.', tapDate:' Tap a date on the calendar to add one.', addDayAria:': add training day',
+    // Package
+    pkgTitle:'Package & fees', noPkg:'No package yet. Add one to count sessions left and track fees.',
+    used:'{used} of {total} sessions used', leftBig:'left', paidOf:'Paid ₹{paid} of ₹{price}', dueBig:'due', fullyPaid:'Fully paid',
+    validTill:'Valid till {date}', endedOn:'Ended on {date}', newPkg:'+ New package', addPay:'+ Add payment', history:'Packages & payments',
+    pkgRow:'{n} sessions · ₹{price} · from {date}', payRow:'₹{amt} · {method}', noPayments:'No payments yet.', currentPkg:'Current',
+    countsMissed:'Missed sessions count towards the package.',
+    // Package dialog
+    pdNew:'New package', pdEdit:'Edit package', pdSessions:'Number of sessions', pdPrice:'Price (₹)', pdStart:'Starts on',
+    pdValid:'Valid till (optional)', noLimit:'No limit', m1:'1 month', m2:'2 months', m3:'3 months',
+    pdPaid:'Paid now (₹)', note:'Note', delPkg:'Delete package', errSessions:'Enter the number of sessions (1 to 500).',
+    errPrice:'Enter the price, or 0.', errValid:'"Valid till" must be on or after the start date.', confirmDelPkg:'Delete this package and its payments?',
+    // Payment dialog
+    pyNew:'Add payment', pyEdit:'Edit payment', pyAmount:'Amount (₹)', pyMethod:'Paid by', pyPkg:'For package', pyNone:'No package',
+    delPay:'Delete payment', errAmount:'Enter an amount above 0.', confirmDelPay:'Delete this payment?',
+    m_Cash:'Cash', m_UPI:'UPI', m_Card:'Card', m_Other:'Other',
+    // Session dialog
+    sdAdd:'Add training day', sdEdit:'Edit training day', date:'Date', status:'Status',
+    segDone:'✓ Done', segMissed:'✗ Missed', segCancelled:'– Cancelled', parts:'Body parts trained', otherParts:'Other body parts (e.g. Calves, Neck)',
+    types:'Training type', exercises:'Exercises', exName:'Exercise', sets:'Sets', reps:'Reps', addEx:'+ Add exercise', copyLast:'Copy last workout',
+    weight:'Client\'s body weight (kg)', optional:'Optional', notes:'Notes', notesPh:'e.g. knee pain, skipped squats',
+    delete:'Delete', cancel:'Cancel', save:'Save', later:'Later', saving:'Saving…', deleting:'Deleting…',
+    pickDate:'Pick a date.', replaceDay:'{date} already has a training day. Replace it?', noEarlier:'No earlier workout to copy.',
+    copied:'Copied the workout from {date}. Change anything that\'s different today.', confirmDelDay:'Delete the training day on {date}?',
+    // Client dialog
+    newClient:'New client', editClient:'Edit client', pick:'📱 Pick from phone contacts', pickHint:'Pick one person to fill the form, or pick several to add them all at once.',
+    name:'Name', phone:'WhatsApp number', startDate:'Start date', days:'Training days', daysHint:'Used for the Today list.',
+    delClient:'Delete client', confirmDelClient:'Delete {name} and all their training days, packages and payments? This cannot be undone.',
+    typeName:'Type the client’s name.', dupWarn:'{name} already has this number. Save only if this is a different person.',
+    checkName:'Check the name, then tap Save.', pickErr:'Could not open your contacts. Type the name and number instead.',
+    adding:'Adding {a} of {b}…', addedSkipped:'Added {a}. Skipped {b} already in your list or without a name: {list}.', addedStopped:'Added {a}, then stopped: {err}',
+    // Share
+    shTitle:'Client’s link', shHint:'{name} can open this link to see their calendar, training days and package, and add or change their own days. No password is needed, and they can’t see other clients.',
+    shDemo:'In your own tracker, this sends {name} a private link on WhatsApp. They see only their own calendar, training days and package, never other clients. (Client links need the Google Sheet, so they don’t work in the demo.)',
+    shNeedSheet:'Client links need the Google Sheet. Open Settings and connect it first.',
+    sendWa:'Send on WhatsApp', copyLink:'Copy link', linkCopied:'Link copied.', mistake:'Link shared by mistake?',
+    mistakeHint:'Make a new link. The old link stops working straight away.', newLink:'Make a new link',
+    confirmNewLink:'Make a new link for {name}? The old link will stop working.', makingLink:'Making a new link…', newLinkReady:'New link ready. Send it to the client again.',
+    waShare:'Hi {name}, here is your personal training record{at}. You can see your training days and package here: {link}', atGym:' at {gym}',
+    // Brand dialog
+    bdTitle:'Your gym details', bdHint:'Shown at the top of the tracker, on your clients’ links and on PDF reports. You can change it any time in Settings.',
+    bdGym:'Gym or studio name', bdTrainer:'Trainer name', bdColour:'Colour', bdMissed:'Count missed sessions (no-shows) towards the package',
+    bdDemo:'Demo: your changes are not saved.', typeGym:'Type your gym or studio name.',
+    // Reminder messages
+    r_hi:'Hi {name}!', r_bye:'Thank you{trainer}', r_trainer:', {trainer}',
+    r_finished:'Your {n}-session training package{at} is complete. Great work! Shall I renew it so you keep your progress going?',
+    r_expired:'Your training package{at} ended on {date}. Shall I renew it?',
+    r_low1:'You have 1 session left in your training package{at}. Shall I renew it?',
+    r_low:'You have {n} sessions left in your training package{at}. Shall I renew it?',
+    r_expiring:'Your training package{at} ends on {date}. Shall I renew it?',
+    r_due:'₹{amt} is pending for your personal training. You can pay by UPI or cash.',
+  },
+  hi: {
+    langOther:'English', settings:'Settings', yourGym:'Aapka gym', ptTracker:'Personal training tracker',
+    tagline:'Personal training · Trainer: {trainer}', addBrandLink:'Apne gym ka naam aur colour daalein',
+    demoBar:'<b>Yeh demo hai</b>, sample clients ke saath. Kuch bhi try karein: kuch save nahi hoga.', exitDemo:'Apna tracker shuru karein',
+    tabToday:'🏠 Aaj', tabClients:'👥 Clients', clients:'Clients', addClient:'+ Client jodein', search:'Naam se dhoondein',
+    noClients:'Abhi koi client nahi.<br><b>+ Client jodein</b> dabayein.', noMatch:'“{q}” naam ka koi client nahi.',
+    last:'Last: {date}', nDone1:'1 session hua', nDone:'{n} session hue',
+    st_done:'Aaya', st_missed:'Nahi aaya', st_cancelled:'Cancel',
+    left:'{n} baaki', due:'₹{amt} fees baaki', ended:'Package khatam', expired:'Expire',
+    today:'Aaj', markedOf:'{b} mein se {a} mark hue', coming:'Aaj aane wale', came:'✓ Aaya', notCame:'Nahi aaya',
+    undo:'Wapas', addWorkout:'+ Workout', editWorkout:'Workout ✓', undoConfirm:'{name} ki aaj ki entry hatayein? Workout ki details bhi delete hongi.',
+    noneToday:'Aaj koi scheduled nahi hai. Har client ke training days set karein (client kholein → Edit), taaki pata chale kaun aa raha hai.',
+    everyone:'Baaki sab clients', attention:'Dhyan dein', allGood:'Sab theek: koi package khatam nahi ho raha, koi fees baaki nahi.',
+    remind:'💬 Yaad dilayein', noPhone:'Reminder bhejne ke liye WhatsApp number daalein.',
+    al_finished:'Package khatam', al_low1:'1 session baaki', al_low:'{n} session baaki', al_due:'₹{amt} fees baaki',
+    al_expired:'Package {date} ko khatam hua', al_expiring:'Package {date} ko khatam hoga',
+    welcome:'Namaste{name}', addFirst:'Training days mark karne ke liye pehla client jodein.', pickClient:'Calendar dekhne ke liye client chunein.',
+    back:'‹ Wapas', edit:'Edit', hiName:'Namaste, {name}', since:'{date} se', total1:'Kul 1 session', total:'Kul {n} session',
+    prevMonth:'Pichhla mahina', nextMonth:'Agla mahina', todayBtn:'Aaj', markToday:'+ Aaj mark karein', share:'Client ko link bhejein', print:'Print / PDF report',
+    legendDone:'Aaya', legendMissed:'Nahi aaya', legendCancelled:'Cancel',
+    statDone:'{mon} mein aaye', statMissed:'Nahi aaye', statCancelled:'Cancel', statWeight:'Abhi ka weight (kg)',
+    partsIn:'{mon} mein trained body parts', nothingYet:'Is mahine abhi kuch nahi.', trainingDays:'Training days',
+    noDaysIn:'{mon} mein abhi koi training day nahi.', tapDate:' Calendar par date dabakar jodein.', addDayAria:': training day jodein',
+    pkgTitle:'Package aur fees', noPkg:'Abhi koi package nahi. Baaki session aur fees track karne ke liye package jodein.',
+    used:'{total} mein se {used} session hue', leftBig:'baaki', paidOf:'₹{price} mein se ₹{paid} diye', dueBig:'baaki', fullyPaid:'Poori fees di',
+    validTill:'{date} tak valid', endedOn:'{date} ko khatam', newPkg:'+ Naya package', addPay:'+ Payment jodein', history:'Packages aur payments',
+    pkgRow:'{n} session · ₹{price} · {date} se', payRow:'₹{amt} · {method}', noPayments:'Abhi koi payment nahi.', currentPkg:'Abhi wala',
+    countsMissed:'Nahi aaye session bhi package mein gine jaate hain.',
+    pdNew:'Naya package', pdEdit:'Package badlein', pdSessions:'Kitne session', pdPrice:'Price (₹)', pdStart:'Shuru',
+    pdValid:'Kab tak valid (optional)', noLimit:'Koi limit nahi', m1:'1 mahina', m2:'2 mahine', m3:'3 mahine',
+    pdPaid:'Abhi kitne diye (₹)', note:'Note', delPkg:'Package delete karein', errSessions:'Session ki ginti daalein (1 se 500).',
+    errPrice:'Price daalein, ya 0.', errValid:'"Kab tak valid" shuru ki date ke baad honi chahiye.', confirmDelPkg:'Yeh package aur iski payments delete karein?',
+    pyNew:'Payment jodein', pyEdit:'Payment badlein', pyAmount:'Kitne (₹)', pyMethod:'Kaise diye', pyPkg:'Kis package ke liye', pyNone:'Koi package nahi',
+    delPay:'Payment delete karein', errAmount:'0 se zyada amount daalein.', confirmDelPay:'Yeh payment delete karein?',
+    m_Cash:'Cash', m_UPI:'UPI', m_Card:'Card', m_Other:'Aur',
+    sdAdd:'Training day jodein', sdEdit:'Training day badlein', date:'Date', status:'Status',
+    segDone:'✓ Aaya', segMissed:'✗ Nahi aaya', segCancelled:'– Cancel', parts:'Kya train kiya', otherParts:'Aur body parts (jaise Calves, Neck)',
+    types:'Training type', exercises:'Exercises', exName:'Exercise', sets:'Sets', reps:'Reps', addEx:'+ Exercise jodein', copyLast:'Pichhla workout copy karein',
+    weight:'Client ka weight (kg)', optional:'Optional', notes:'Notes', notesPh:'jaise ghutne mein dard, squats nahi kiye',
+    delete:'Delete', cancel:'Cancel', save:'Save', later:'Baad mein', saving:'Save ho raha hai…', deleting:'Delete ho raha hai…',
+    pickDate:'Date chunein.', replaceDay:'{date} par pehle se training day hai. Badal dein?', noEarlier:'Copy karne ke liye pehle ka workout nahi hai.',
+    copied:'{date} ka workout copy ho gaya. Jo aaj alag hai woh badal dein.', confirmDelDay:'{date} ka training day delete karein?',
+    newClient:'Naya client', editClient:'Client badlein', pick:'📱 Phone contacts se chunein', pickHint:'Ek chunein to form bhar jayega, kai chunein to sab ek saath jud jayenge.',
+    name:'Naam', phone:'WhatsApp number', startDate:'Shuru ki date', days:'Training days', daysHint:'Aaj ki list ke liye.',
+    delClient:'Client delete karein', confirmDelClient:'{name} aur unke saare training days, packages aur payments delete karein? Yeh wapas nahi hoga.',
+    typeName:'Client ka naam likhein.', dupWarn:'{name} ka bhi yahi number hai. Alag insaan ho tabhi save karein.',
+    checkName:'Naam check karke Save dabayein.', pickErr:'Contacts nahi khule. Naam aur number type karein.',
+    adding:'{b} mein se {a} jud raha hai…', addedSkipped:'{a} jud gaye. {b} chhod diye (pehle se list mein ya naam nahi): {list}.', addedStopped:'{a} jud gaye, phir ruk gaya: {err}',
+    shTitle:'Client ka link', shHint:'{name} is link se apna calendar, training days aur package dekh sakte hain, aur apne days jod ya badal sakte hain. Password nahi chahiye, aur doosre clients nahi dikhte.',
+    shDemo:'Apne tracker mein, yeh {name} ko WhatsApp par private link bhejta hai. Unhe sirf apna calendar, training days aur package dikhta hai. (Client links ke liye Google Sheet chahiye, isliye demo mein nahi chalte.)',
+    shNeedSheet:'Client links ke liye Google Sheet chahiye. Pehle Settings mein connect karein.',
+    sendWa:'WhatsApp par bhejein', copyLink:'Link copy karein', linkCopied:'Link copy ho gaya.', mistake:'Galti se link bhej diya?',
+    mistakeHint:'Naya link banayein. Purana link turant band ho jayega.', newLink:'Naya link banayein',
+    confirmNewLink:'{name} ke liye naya link banayein? Purana link band ho jayega.', makingLink:'Naya link ban raha hai…', newLinkReady:'Naya link taiyaar. Client ko phir se bhejein.',
+    waShare:'Namaste {name}, yeh aapka personal training record hai{at}. Yahan apne training days aur package dekh sakte hain: {link}', atGym:' ({gym})',
+    bdTitle:'Aapke gym ki details', bdHint:'Tracker ke upar, clients ke link par aur PDF report par dikhega. Settings mein kabhi bhi badal sakte hain.',
+    bdGym:'Gym ya studio ka naam', bdTrainer:'Trainer ka naam', bdColour:'Colour', bdMissed:'Nahi aaye (no-show) session bhi package mein ginein',
+    bdDemo:'Demo: badlav save nahi honge.', typeGym:'Gym ya studio ka naam likhein.',
+    r_hi:'Namaste {name}!', r_bye:'Dhanyavaad{trainer}', r_trainer:', {trainer}',
+    r_finished:'Aapka {n} session ka training package{at} poora ho gaya. Bahut badhiya! Progress chalu rakhne ke liye renew kar doon?',
+    r_expired:'Aapka training package{at} {date} ko khatam ho gaya. Renew kar doon?',
+    r_low1:'Aapke training package{at} mein sirf 1 session baaki hai. Renew kar doon?',
+    r_low:'Aapke training package{at} mein sirf {n} session baaki hain. Renew kar doon?',
+    r_expiring:'Aapka training package{at} {date} ko khatam ho raha hai. Renew kar doon?',
+    r_due:'Aapki personal training fees ke ₹{amt} baaki hain. UPI ya cash se de sakte hain.',
+  },
+};
+const LANG_KEY = 'pt-tracker-lang';
+let lang = 'en';
+try{ lang = localStorage.getItem(LANG_KEY) === 'hi' ? 'hi' : 'en'; }catch(e){}
+function t(k, v){
+  const s = (WORDS[lang] && WORDS[lang][k]) ?? WORDS.en[k] ?? k;
+  return v ? s.replace(/\{(\w+)\}/g, (m, n) => v[n] ?? '') : s;
+}
+function applyStatic(){
+  document.documentElement.lang = lang === 'hi' ? 'hi-Latn' : 'en';
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('[data-th]').forEach(el => { el.innerHTML = t(el.dataset.th); });   // our own words only
+  document.querySelectorAll('[data-tp]').forEach(el => { el.placeholder = t(el.dataset.tp); });
+  document.querySelectorAll('[data-tl]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.tl)); });
+  $('#langBtn').textContent = t('langOther');
+}
+
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DOW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const CFG_KEY = 'pt-tracker-config', LOCAL_KEY = 'pt-tracker-data';
+const statusWord = s => t('st_' + s);
 
 const $ = s => document.querySelector(s);
 const store = {
@@ -413,6 +672,13 @@ const pad = n => String(n).padStart(2,'0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parseYmd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const niceDate = (s, o) => parseYmd(s).toLocaleDateString('en-IN', o || {weekday:'short', day:'numeric', month:'short'});
+const shortDate = s => niceDate(s, {day:'numeric', month:'short'});
+const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
+const addMonths = (s, n) => { const d = parseYmd(s); const day = d.getDate(); d.setMonth(d.getMonth() + n, 1); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); return ymd(addDaysD(d, -1)); };
+const addDaysD = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const money = n => Math.round(Number(n) || 0).toLocaleString('en-IN');
+const todayStr = () => ymd(new Date());
+const todayCode = () => DOW[(new Date().getDay() + 6) % 7];
 function rid(n){
   const a = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const b = new Uint32Array(n); crypto.getRandomValues(b);
@@ -426,14 +692,15 @@ const cleanBrand = b => ({
   gym: String((b && b.gym) || '').trim().slice(0, 60),
   trainer: String((b && b.trainer) || '').trim().slice(0, 60),
   color: /^#[0-9a-f]{6}$/i.test((b && b.color) || '') ? b.color : '',
+  countMissed: !!(b && b.countMissed === true),
 });
-const brand = () => S.brand || {gym:'', trainer:'', color:''};
+const brand = () => S.brand || {gym:'', trainer:'', color:'', countMissed:false};
 function applyBrand(){
   const b = brand();
   const ed = !S.view && cfg && cfg.mode && cfg.mode !== 'demo';
-  $('#gymName').textContent = b.gym || (S.view ? 'Personal training' : 'Your gym');
-  $('#tagline').innerHTML = b.trainer ? `Personal training · Trainer: ${esc(b.trainer)}`
-    : ed && !b.gym ? '<button type="button" class="brand-link" id="addBrandLink">Add your gym name and colour</button>' : 'Personal training tracker';
+  $('#gymName').textContent = b.gym || (S.view ? t('ptTracker') : t('yourGym'));
+  $('#tagline').innerHTML = b.trainer ? esc(t('tagline', {trainer: b.trainer}))
+    : ed && !b.gym ? `<button type="button" class="brand-link" id="addBrandLink">${esc(t('addBrandLink'))}</button>` : esc(t('ptTracker'));
   const link = $('#addBrandLink'); if(link) link.onclick = () => openBrand();
   document.title = b.gym ? `${b.gym} · PT Tracker` : 'PT Session Tracker';
   let st = $('#brandStyle');
@@ -456,18 +723,18 @@ function drawSwatches(){
 $('#bdColors').onclick = e => { const b = e.target.closest('.sw'); if(b){ pickedColor = b.dataset.c; drawSwatches(); } };
 function openBrand(){
   const b = brand();
-  $('#bdGym').value = b.gym; $('#bdTrainer').value = b.trainer;
+  $('#bdGym').value = b.gym; $('#bdTrainer').value = b.trainer; $('#bdMissed').checked = !!b.countMissed;
   pickedColor = b.color || CONFIG.colors[0][1];
   drawSwatches();
-  setMsg($('#bdMsg'), cfg && cfg.mode === 'demo' ? 'Demo: your changes are not saved.' : '');
+  setMsg($('#bdMsg'), cfg && cfg.mode === 'demo' ? t('bdDemo') : '');
   bdlg.showModal();
 }
 $('#brandBtn').onclick = () => openBrand();
 $('#brandForm').onsubmit = async e => {
   e.preventDefault();
-  const b = cleanBrand({gym:$('#bdGym').value, trainer:$('#bdTrainer').value, color:pickedColor});
-  if(!b.gym){ setMsg($('#bdMsg'), 'Type your gym or studio name.', 'err'); return; }
-  setMsg($('#bdMsg'), 'Saving…'); $('#bdSave').disabled = true;
+  const b = cleanBrand({gym:$('#bdGym').value, trainer:$('#bdTrainer').value, color:pickedColor, countMissed:$('#bdMissed').checked});
+  if(!b.gym){ setMsg($('#bdMsg'), t('typeGym'), 'err'); return; }
+  setMsg($('#bdMsg'), t('saving')); $('#bdSave').disabled = true;
   try{
     if(cfg.mode === 'sheet') await api({action:'saveBrand', brand:b});
     if(cfg.mode !== 'demo'){ cfg.brand = b; store.set(CFG_KEY, cfg); }
@@ -482,6 +749,8 @@ $('#brandForm').onsubmit = async e => {
 // Trainer mode talks to the Google Sheet with the trainer key (or to this browser in "this device" mode).
 // Client mode talks to the Google Sheet with the client's own link code.
 let cfg = store.get(CFG_KEY);
+const GUIDE_UPDATE = '../setup-guide.html#update';
+const OLD_SHEET_MSG = 'Your Google Sheet has the older tracker code. Update it once to use packages, fees and training days (setup guide, "Update to Version 2").';
 
 async function sheetCall(url, body){
   let res;
@@ -489,7 +758,10 @@ async function sheetCall(url, body){
   catch(e){ throw new Error('Could not reach the Google Sheet. Check the internet connection and try again.'); }
   let data;
   try{ data = await res.json(); }catch(e){ throw new Error('The Google Sheet did not answer properly. Check the Web app URL and that access is set to "Anyone".'); }
-  if(!data.ok) throw new Error(data.error || 'Something went wrong.');
+  if(!data.ok){
+    if(/^Unknown action/.test(data.error || '')) throw new Error(OLD_SHEET_MSG);
+    throw new Error(data.error || 'Something went wrong.');
+  }
   return data;
 }
 
@@ -497,26 +769,28 @@ async function sheetCall(url, body){
 let demoDb = null;
 function makeDemo(){
   const now = new Date();
-  const back = n => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - n); return d; };
+  const back = n => new Date(now.getFullYear(), now.getMonth(), now.getDate() - n);
   const plans = [
     {parts:['Chest','Arms'], types:['Strength','Warm-up'], ex:[['Bench press','4','10','40'],['Incline dumbbell press','3','12','14'],['Tricep pushdown','3','15','20'],['Bicep curl','3','12','10']]},
     {parts:['Back','Shoulders'], types:['Strength'], ex:[['Lat pulldown','4','10','45'],['Seated row','3','12','40'],['Shoulder press','3','10','12'],['Lateral raise','3','15','6']]},
     {parts:['Legs','Glutes'], types:['Strength'], ex:[['Squat','4','8','50'],['Leg press','3','12','100'],['Hip thrust','3','12','40'],['Calf raise','3','20','']]},
     {parts:['Core / Abs','Full body'], types:['HIIT','Cardio'], ex:[['Burpees','3','15',''],['Plank','3','60 sec',''],['Kettlebell swing','3','20','12'],['Treadmill','1','15 min','']]},
   ];
+  // pkg: how the current package should look. left = sessions still left; paid = share of price paid.
   const people = [
-    {id:'demo-aarav', name:'Aarav Mehta', phone:'90000 00001', days:[0,2,4], since:70, w:84},
-    {id:'demo-priya', name:'Priya Nair', phone:'90000 00002', days:[1,3,5], since:55, w:66},
-    {id:'demo-rohan', name:'Rohan Verma', phone:'90000 00003', days:[0,1,3,4], since:40, w:91},
-    {id:'demo-sneha', name:'Sneha Kapoor', phone:'90000 00004', days:[1,4], since:25, w:58},
-    {id:'demo-kabir', name:'Kabir Singh', phone:'90000 00005', days:[2,5], since:12, w:76},
+    {id:'demo-aarav', name:'Aarav Mehta', phone:'90000 00001', days:[0,2,4], since:70, w:84, pkg:{left:2, price:6000, paid:1}, older:true},
+    {id:'demo-priya', name:'Priya Nair', phone:'90000 00002', days:[1,3,5], since:55, w:66, pkg:{left:8, price:6000, paid:0.5}},
+    {id:'demo-rohan', name:'Rohan Verma', phone:'90000 00003', days:[0,1,3,4], since:40, w:91, pkg:{left:0, price:7500, paid:1}},
+    {id:'demo-sneha', name:'Sneha Kapoor', phone:'90000 00004', days:[1,4], since:25, w:58, pkg:{left:5, price:4000, paid:1, ends:5}},
+    {id:'demo-kabir', name:'Kabir Singh', phone:'90000 00005', days:[2,5], since:12, w:76, pkg:{left:6, price:4000, paid:1}},
   ];
   const notes = ['Felt strong today, increased weight.', 'Lower back a bit tight. Went light on deadlifts.', 'Knee sore, skipped squats.', 'Great energy. Added one extra set.'];
-  const clients = [], sessions = [];
+  const clients = [], sessions = [], packages = [], payments = [];
   people.forEach((p, pi) => {
-    clients.push({id:p.id, token:'', name:p.name, phone:p.phone, start:ymd(back(p.since)), created:ymd(back(p.since))});
+    clients.push({id:p.id, token:'', name:p.name, phone:p.phone, start:ymd(back(p.since)), created:ymd(back(p.since)), days:p.days.map(i => DOW[i])});
     let k = 0, w = p.w;
-    for(let n = p.since; n >= 0; n--){
+    const done = [];
+    for(let n = p.since; n >= 1; n--){   // up to yesterday: today is left for the trainer to tick
       const d = back(n), dow = (d.getDay() + 6) % 7;
       if(!p.days.includes(dow)) continue;
       k++;
@@ -525,27 +799,47 @@ function makeDemo(){
       if(status !== 'done'){ sessions.push({id, clientId:p.id, date, status, parts:[], types:[], exercises:[], bodyWeight:'', notes: status === 'missed' ? 'Did not come. Called, said work trip.' : 'Gym closed for maintenance.'}); continue; }
       const plan = plans[(k + pi) % plans.length];
       w = Math.round((w - 0.15) * 10) / 10;
+      done.push(date);
       sessions.push({id, clientId:p.id, date, status, parts:[...plan.parts], types:[...plan.types],
         exercises: plan.ex.map(([name, sets, reps, weight]) => ({name, sets, reps, weight: weight ? String(Number(weight) + Math.floor(k / 4) * (Number(weight) >= 40 ? 2.5 : 1)) : ''})),
         bodyWeight: k % 3 === 1 ? String(w) : '', notes: k % 7 === 3 ? notes[(k + pi) % notes.length] : ''});
     }
+    // Current package: starts on the done session that leaves the wanted number of sessions.
+    const usedWanted = Math.min(done.length, p.pkg.left === 0 ? Math.min(12, done.length) : Math.min(done.length, 10 - Math.min(p.pkg.left, 9) + 2));
+    const start = done[done.length - usedWanted] || ymd(back(p.since));
+    const used = done.filter(d => d >= start).length;
+    if(p.older && start > ymd(back(p.since))){
+      const oid = `${p.id}-p1`;
+      packages.push({id:oid, clientId:p.id, sessions:12, price:p.pkg.price, start:ymd(back(p.since)), validUntil:'', note:'', created:ymd(back(p.since))});
+      payments.push({id:`${oid}-pay`, clientId:p.id, packageId:oid, date:ymd(back(p.since)), amount:p.pkg.price, method:'UPI', note:'', created:ymd(back(p.since))});
+    }
+    const pid = `${p.id}-p2`;
+    packages.push({id:pid, clientId:p.id, sessions:used + p.pkg.left, price:p.pkg.price, start, validUntil: p.pkg.ends ? ymd(back(-p.pkg.ends)) : '', note:'', created:start});
+    payments.push({id:`${pid}-pay`, clientId:p.id, packageId:pid, date:start, amount:Math.round(p.pkg.price * p.pkg.paid), method: pi % 2 ? 'Cash' : 'UPI', note:'', created:start});
   });
-  return {clients, sessions};
+  return {clients, sessions, packages, payments};
 }
 
 function localCall(body){
   const demo = cfg.mode === 'demo';
-  const db = demo ? demoDb : (store.get(LOCAL_KEY) || {clients:[], sessions:[]});
+  const db = demo ? demoDb : (store.get(LOCAL_KEY) || {});
+  ['clients','sessions','packages','payments'].forEach(k => { if(!Array.isArray(db[k])) db[k] = []; });
   const upsert = (list, item) => { const i = list.findIndex(x => x.id === item.id); if(i >= 0) list[i] = item; else list.push(item); };
   const save = () => { if(demo) return; if(!store.set(LOCAL_KEY, db)) throw new Error('This browser is not saving data (maybe a private window). Connect a Google Sheet instead.'); };
   switch(body.action){
     case 'ping': return {ok:true};
-    case 'load': return {ok:true, clients:db.clients, sessions:db.sessions};
+    case 'load': return {ok:true, clients:db.clients, sessions:db.sessions, packages:db.packages, payments:db.payments};
     case 'saveClient': upsert(db.clients, body.client); save(); return {ok:true, client:body.client};
-    case 'deleteClient': db.clients = db.clients.filter(c => c.id !== body.id); db.sessions = db.sessions.filter(s => s.clientId !== body.id); save(); return {ok:true};
+    case 'deleteClient': ['clients'].forEach(k => db[k] = db[k].filter(c => c.id !== body.id)); ['sessions','packages','payments'].forEach(k => db[k] = db[k].filter(x => x.clientId !== body.id)); save(); return {ok:true};
     case 'saveSession': upsert(db.sessions, body.session); save(); return {ok:true, session:body.session};
     case 'deleteSession': db.sessions = db.sessions.filter(s => s.id !== body.id); save(); return {ok:true};
-    case 'import': body.clients.forEach(c => upsert(db.clients, c)); body.sessions.forEach(s => upsert(db.sessions, s)); save(); return {ok:true, clients:db.clients.length, sessions:db.sessions.length};
+    case 'savePackage': upsert(db.packages, body.package); save(); return {ok:true, package:body.package};
+    case 'deletePackage': db.packages = db.packages.filter(p => p.id !== body.id); db.payments = db.payments.filter(p => p.packageId !== body.id); save(); return {ok:true};
+    case 'savePayment': upsert(db.payments, body.payment); save(); return {ok:true, payment:body.payment};
+    case 'deletePayment': db.payments = db.payments.filter(p => p.id !== body.id); save(); return {ok:true};
+    case 'import':
+      ['clients','sessions','packages','payments'].forEach(k => (body[k] || []).forEach(x => upsert(db[k], x)));
+      save(); return {ok:true, clients:db.clients.length, sessions:db.sessions.length};
   }
   throw new Error('Unknown action');
 }
@@ -560,20 +854,95 @@ async function api(body){
 // ================= State =================
 const today = new Date();
 const S = {
-  clients: [], sessions: [], selId: null,
+  clients: [], sessions: [], packages: [], payments: [], selId: null,
   y: today.getFullYear(), m: today.getMonth(),
-  view: null,          // {token, api} when a client opens their link
+  tab: 'today',         // 'today' or 'clients' (what the trainer sees when no client is open)
+  view: null,           // {token, api} when a client opens their link
   canEdit: true,
-  editing: null,       // session being edited
-  brand: null,         // {gym, trainer, color}
+  editing: null,        // session being edited
+  brand: null,          // {gym, trainer, color, countMissed}
 };
 const sel = () => S.clients.find(c => c.id === S.selId);
 const sessionsOf = id => S.sessions.filter(s => s.clientId === id).sort((a,b) => a.date < b.date ? -1 : 1);
+const sessionOn = (id, date) => S.sessions.find(s => s.clientId === id && s.date === date);
+function setData(d){
+  S.clients = (d.clients || []).map(c => ({...c, days: Array.isArray(c.days) ? c.days : []}));
+  S.sessions = d.sessions || []; S.packages = d.packages || []; S.payments = d.payments || [];
+}
+
+// ================= Packages: sessions left and fees =================
+function pkgInfo(cid){
+  const pk = S.packages.filter(p => p.clientId === cid)
+    .sort((a,b) => a.start !== b.start ? (a.start < b.start ? -1 : 1) : ((a.created || '') < (b.created || '') ? -1 : 1));
+  if(!pk.length) return null;
+  const cur = pk[pk.length - 1];
+  const counts = s => s.status === 'done' || (brand().countMissed && s.status === 'missed');
+  const used = S.sessions.filter(s => s.clientId === cid && counts(s) && s.date >= cur.start).length;
+  const price = pk.reduce((a, p) => a + (Number(p.price) || 0), 0);
+  const pays = S.payments.filter(x => x.clientId === cid);
+  const paid = pays.reduce((a, x) => a + (Number(x.amount) || 0), 0);
+  const curPaid = pays.filter(x => x.packageId === cur.id).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+  const td = todayStr();
+  const total = Number(cur.sessions) || 0;
+  return {
+    pkg: cur, all: pk, total, used, left: total - used,
+    due: Math.max(0, price - paid), curPaid, curPrice: Number(cur.price) || 0,
+    expired: !!cur.validUntil && cur.validUntil < td,
+    daysToEnd: cur.validUntil ? Math.round((parseYmd(cur.validUntil) - parseYmd(td)) / 864e5) : null,
+  };
+}
+function alertsFor(c){
+  const i = pkgInfo(c.id);
+  if(!i) return [];
+  const a = [];
+  if(i.left <= 0) a.push({k:'finished', n:i.total});
+  else if(i.expired) a.push({k:'expired', date:i.pkg.validUntil});
+  else if(i.left <= 2) a.push({k:'low', n:i.left});
+  else if(i.daysToEnd !== null && i.daysToEnd <= 7) a.push({k:'expiring', date:i.pkg.validUntil});
+  if(i.due > 0) a.push({k:'due', amt:i.due});
+  return a;
+}
+function alertLabel(a){
+  if(a.k === 'finished') return t('al_finished');
+  if(a.k === 'expired') return t('al_expired', {date: shortDate(a.date)});
+  if(a.k === 'low') return a.n === 1 ? t('al_low1') : t('al_low', {n:a.n});
+  if(a.k === 'expiring') return t('al_expiring', {date: shortDate(a.date)});
+  return t('al_due', {amt: money(a.amt)});
+}
+function reminderText(c, alerts){
+  const b = brand(), at = b.gym ? t('atGym', {gym:b.gym}) : '';
+  const lines = alerts.map(a =>
+    a.k === 'finished' ? t('r_finished', {n:a.n, at}) :
+    a.k === 'expired' ? t('r_expired', {date:shortDate(a.date), at}) :
+    a.k === 'low' ? (a.n === 1 ? t('r_low1', {at}) : t('r_low', {n:a.n, at})) :
+    a.k === 'expiring' ? t('r_expiring', {date:shortDate(a.date), at}) :
+    t('r_due', {amt:money(a.amt)}));
+  const first = c.name.trim().split(/\s+/)[0];
+  return `${t('r_hi', {name:first})} ${lines.join(' ')} ${t('r_bye', {trainer: b.trainer ? t('r_trainer', {trainer:b.trainer}) : ''})}`;
+}
+function waNumber(phone){
+  let d = String(phone || '').replace(/\D/g, '');
+  if(d.length === 11 && d[0] === '0') d = d.slice(1);
+  if(d.length === 10) d = '91' + d;   // Indian mobile number without country code
+  return d;
+}
+const waLink = (phone, text) => `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}`;
+function badgesFor(c){
+  const i = pkgInfo(c.id);
+  if(!i) return '';
+  const out = [];
+  if(i.left <= 0) out.push(`<span class="badge bad">${esc(t('ended'))}</span>`);
+  else if(i.expired) out.push(`<span class="badge bad">${esc(t('expired'))}</span>`);
+  else out.push(`<span class="badge ${i.left <= 2 ? 'warn' : 'good'}">${esc(t('left', {n:i.left}))}</span>`);
+  if(i.due > 0) out.push(`<span class="badge bad">${esc(t('due', {amt:money(i.due)}))}</span>`);
+  return out.join(' ');
+}
 
 // ================= Start-up =================
 // Opening a different tracker link in the same tab: start again with that link.
 addEventListener('hashchange', () => location.reload());
 if(cfg && cfg.brand) S.brand = cleanBrand(cfg.brand);
+applyStatic();
 applyBrand();
 const hash = new URLSearchParams(location.hash.slice(1));
 if(location.hash === '#demo'){
@@ -581,7 +950,9 @@ if(location.hash === '#demo'){
   startDemo();
 } else if(hash.get('trainer') && hash.get('api')){
   // Trainer link: set this device up with no typing.
+  const same = cfg && cfg.api === hash.get('api') && cfg.brand;
   cfg = {mode:'sheet', api: hash.get('api'), key: hash.get('trainer')};
+  if(same) cfg.brand = same; else S.brand = null;   // a different Sheet has its own gym details
   store.set(CFG_KEY, cfg);
   history.replaceState(null, '', location.pathname + location.search);
   startTrainer();
@@ -594,20 +965,29 @@ if(location.hash === '#demo'){
   showSetup(false);
 }
 
+$('#langBtn').onclick = () => {
+  lang = lang === 'hi' ? 'en' : 'hi';
+  try{ localStorage.setItem(LANG_KEY, lang); }catch(e){}
+  applyStatic(); applyBrand();
+  if(!$('#app').hidden) renderAll();
+};
+
 function startDemo(){
   cfg = {mode:'demo'};
+  S.brand = {...CONFIG.demoBrand};
   demoDb = makeDemo();
-  // Open straight on a client's calendar: that's what sells the tracker.
-  // Early in the month the calendar is nearly empty, so show last month instead.
+  S.selId = null; S.tab = 'today';
+  // Early in the month a calendar is nearly empty, so open clients on last month instead.
   const shown = today.getDate() < 15 ? new Date(today.getFullYear(), today.getMonth() - 1, 1) : today;
-  S.selId = demoDb.clients[0].id; S.y = shown.getFullYear(); S.m = shown.getMonth();
+  S.y = shown.getFullYear(); S.m = shown.getMonth();
   $('#demoBar').hidden = false;
   startTrainer();
 }
 $('#demoBtn').onclick = startDemo;
 $('#exitDemo').onclick = () => {
   $('#demoBar').hidden = true;
-  demoDb = null; S.selId = null; S.clients = []; S.sessions = [];
+  demoDb = null; S.selId = null; S.tab = 'today'; setData({});
+  S.y = today.getFullYear(); S.m = today.getMonth();
   cfg = store.get(CFG_KEY);
   S.brand = cfg && cfg.brand ? cleanBrand(cfg.brand) : null;
   applyBrand();
@@ -618,12 +998,11 @@ $('#exitDemo').onclick = () => {
 async function startTrainer(){
   $('#setup').hidden = true;
   $('#settingsBtn').hidden = false;
-  if(cfg.mode === 'demo') S.brand = {...CONFIG.demoBrand};
   applyBrand();
   setMsg($('#loadMsg'), cfg.mode === 'sheet' ? 'Loading records from the Google Sheet…' : '');
   try{
     const data = await api({action:'load'});
-    S.clients = data.clients || []; S.sessions = data.sessions || [];
+    setData(data);
     // The Google Sheet keeps the gym details, so every phone shows the same name.
     if(cfg.mode === 'sheet' && data.brand && data.brand.gym){
       S.brand = cleanBrand(data.brand);
@@ -631,8 +1010,10 @@ async function startTrainer(){
     }
     applyBrand();
     setMsg($('#loadMsg'), cfg.mode === 'local' ? 'Using this device only. Records are saved in this browser. Connect a Google Sheet in Settings to use client links.' : '');
+    S.oldSheet = cfg.mode === 'sheet' && !Array.isArray(data.packages);
+    if(S.oldSheet) $('#loadMsg').innerHTML = `<span class="banner" style="display:inline-block">${esc(OLD_SHEET_MSG)} <a href="${GUIDE_UPDATE}" target="_blank" rel="noopener">Show me how</a></span>`;
     $('#app').hidden = false;
-    if(!S.selId && S.clients.length && matchMedia('(min-width:861px)').matches) S.selId = sortedClients()[0].id;
+    $('#tabs').hidden = false;
     renderAll();
     if(cfg.mode !== 'demo' && !brand().gym && !S.askedBrand){ S.askedBrand = true; openBrand(); }
   }catch(e){
@@ -643,10 +1024,11 @@ async function startTrainer(){
 }
 
 async function startClient(){
-  setMsg($('#loadMsg'), 'Loading your training record…');
+  setMsg($('#loadMsg'), '…');
   try{
     const data = await sheetCall(S.view.api, {action:'view', token:S.view.token});
-    S.clients = [data.client]; S.sessions = data.sessions || []; S.selId = data.client.id; S.canEdit = !!data.canEdit;
+    setData({clients:[data.client], sessions:data.sessions, packages:data.packages, payments:data.payments});
+    S.selId = data.client.id; S.canEdit = !!data.canEdit;
     S.brand = data.brand && data.brand.gym ? cleanBrand(data.brand) : null;
     applyBrand();
     setMsg($('#loadMsg'), '');
@@ -662,6 +1044,7 @@ async function startClient(){
 // ================= Setup / settings =================
 function showSetup(fromApp){
   $('#app').hidden = true;
+  $('#tabs').hidden = true;
   setMsg($('#loadMsg'), '');
   $('#setup').hidden = false;
   loadCode().catch(() => {});
@@ -693,10 +1076,15 @@ $('#connectBtn').onclick = async () => {
     const local = store.get(LOCAL_KEY);
     if(local && local.clients && local.clients.length && confirm(`Copy the ${local.clients.length} client(s) saved on this device into the Google Sheet?`)){
       setMsg($('#setupMsg'), 'Copying records…');
-      await sheetCall(url, {action:'import', key, clients:local.clients, sessions:local.sessions});
+      await sheetCall(url, {action:'import', key, clients:local.clients, sessions:local.sessions || [], packages:local.packages || [], payments:local.payments || []});
       store.del(LOCAL_KEY);
     }
+    const oldBrand = cfg && cfg.brand;
     cfg = {mode:'sheet', api:url, key};
+    if(oldBrand && oldBrand.gym){
+      cfg.brand = oldBrand;
+      try{ await sheetCall(url, {action:'saveBrand', key, brand:oldBrand}); }catch(e){}
+    }
     store.set(CFG_KEY, cfg);
     startTrainer();
   }catch(e){
@@ -726,7 +1114,11 @@ $('#copyCodeBtn').onclick = async () => {
   }
 };
 $('#localBtn').onclick = () => {
+  const oldBrand = cfg && cfg.mode !== 'demo' ? cfg.brand : null;
   cfg = {mode:'local'};
+  if(oldBrand) cfg.brand = oldBrand;
+  S.brand = oldBrand ? cleanBrand(oldBrand) : null;
+  $('#demoBar').hidden = true; demoDb = null; S.selId = null; S.tab = 'today';
   if(!store.set(CFG_KEY, cfg)) alert('This browser is not saving data (maybe a private window). Records will be lost when you close it.');
   startTrainer();
 };
@@ -736,8 +1128,9 @@ const trainerLink = () => `${baseUrl()}#trainer=${encodeURIComponent(cfg.key)}&a
 
 $('#backupBtn').onclick = async () => {
   try{
-    const data = cfg ? await api({action:'load'}) : (store.get(LOCAL_KEY) || {clients:[], sessions:[]});
-    const blob = new Blob([JSON.stringify({app:'pt-tracker', saved:new Date().toISOString(), clients:data.clients, sessions:data.sessions}, null, 1)], {type:'application/json'});
+    const data = cfg ? await api({action:'load'}) : (store.get(LOCAL_KEY) || {});
+    const out = {app:'pt-tracker', version:2, saved:new Date().toISOString(), clients:data.clients || [], sessions:data.sessions || [], packages:data.packages || [], payments:data.payments || []};
+    const blob = new Blob([JSON.stringify(out, null, 1)], {type:'application/json'});
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `pt-tracker-backup-${ymd(new Date())}.json`;
     document.body.appendChild(a); a.click(); a.remove();
@@ -746,7 +1139,7 @@ $('#backupBtn').onclick = async () => {
   }catch(e){ setMsg($('#setupMsg'), e.message, 'err'); }
 };
 $('#restoreBtn').onclick = () => {
-  if(!cfg){ setMsg($('#setupMsg'), 'Connect a Google Sheet or tap "Try on this device" first, then load the backup.', 'err'); return; }
+  if(!cfg){ setMsg($('#setupMsg'), 'Connect a Google Sheet or tap "Start on this device" first, then load the backup.', 'err'); return; }
   $('#restoreIn').click();
 };
 $('#restoreIn').onchange = async e => {
@@ -755,9 +1148,10 @@ $('#restoreIn').onchange = async e => {
   try{
     const data = JSON.parse(await f.text());
     if(!Array.isArray(data.clients) || !Array.isArray(data.sessions)) throw new Error('This is not a PT Tracker backup file.');
-    if(!confirm(`Load ${data.clients.length} client(s) and ${data.sessions.length} training day(s) from this file? Records with the same ID will be replaced.`)) return;
+    const pk = Array.isArray(data.packages) ? data.packages : [], py = Array.isArray(data.payments) ? data.payments : [];
+    if(!confirm(`Load ${data.clients.length} client(s), ${data.sessions.length} training day(s), ${pk.length} package(s) and ${py.length} payment(s) from this file? Records with the same ID will be replaced.`)) return;
     setMsg($('#setupMsg'), 'Loading backup…');
-    await api({action:'import', clients:data.clients, sessions:data.sessions});
+    await api({action:'import', clients:data.clients, sessions:data.sessions, packages:pk, payments:py});
     setMsg($('#setupMsg'), 'Backup loaded.', 'ok');
   }catch(err){ setMsg($('#setupMsg'), err.message || 'Could not read that file.', 'err'); }
 };
@@ -765,60 +1159,181 @@ $('#restoreIn').onchange = async e => {
 // ================= Rendering =================
 function sortedClients(){ return [...S.clients].sort((a,b) => a.name.localeCompare(b.name)); }
 
-function renderAll(){ renderClients(); renderDetail(); }
+function renderAll(){ renderTabs(); renderClients(); renderDetail(); }
+
+function renderTabs(){
+  const showList = !S.view && !S.selId && S.tab === 'clients';
+  $('#app').classList.toggle('v-list', showList);
+  document.querySelectorAll('#tabs [data-tab]').forEach(b => b.setAttribute('aria-pressed', !S.selId && b.dataset.tab === S.tab));
+}
+$('#tabs').onclick = e => {
+  const b = e.target.closest('[data-tab]'); if(!b) return;
+  S.tab = b.dataset.tab; S.selId = null;
+  renderAll(); window.scrollTo({top:0});
+};
 
 function renderClients(){
   const q = $('#searchIn').value.trim().toLowerCase();
   const list = sortedClients().filter(c => !q || c.name.toLowerCase().includes(q));
-  if(!S.clients.length){
-    $('#clist').innerHTML = `<li class="empty">No clients yet.<br>Tap <b>+ Add client</b> to start.</li>`;
-    return;
-  }
+  if(!S.clients.length){ $('#clist').innerHTML = `<li class="empty">${t('noClients')}</li>`; return; }
   $('#clist').innerHTML = list.map(c => {
     const ss = sessionsOf(c.id).filter(s => s.status === 'done');
-    const last = ss.length ? `Last: ${niceDate(ss[ss.length-1].date, {day:'numeric', month:'short'})} · ` : '';
+    const last = ss.length ? t('last', {date: shortDate(ss[ss.length-1].date)}) + ' · ' : '';
     return `<li><button type="button" class="citem" data-id="${esc(c.id)}" aria-current="${c.id === S.selId}">
       <span class="avatar" aria-hidden="true">${esc(initials(c.name))}</span>
-      <span style="min-width:0"><b>${esc(c.name)}</b><small>${last}${ss.length} session${ss.length === 1 ? '' : 's'} done</small></span></button></li>`;
-  }).join('') || `<li class="empty">No client matches “${esc(q)}”.</li>`;
+      <span style="min-width:0;flex:1"><b>${esc(c.name)}</b><small>${esc(last)}${esc(ss.length === 1 ? t('nDone1') : t('nDone', {n:ss.length}))}</small>
+      ${badgesFor(c) ? `<small style="margin-top:2px">${badgesFor(c)}</small>` : ''}</span></button></li>`;
+  }).join('') || `<li class="empty">${esc(t('noMatch', {q}))}</li>`;
 }
 $('#searchIn').oninput = renderClients;
 $('#clist').onclick = e => {
   const b = e.target.closest('.citem'); if(!b) return;
-  S.selId = b.dataset.id;
-  renderAll();
-  $('#app').classList.add('picked');
-  window.scrollTo({top:0});
+  openClientView(b.dataset.id);
 };
+function openClientView(id){
+  S.selId = id;
+  renderAll();
+  window.scrollTo({top:0});
+}
 
+function renderDetail(){
+  const d = $('#detail');
+  if(!S.view && !sel()){ renderToday(); return; }
+  renderClientDetail();
+}
+
+// ----- Today screen -----
+function renderToday(){
+  const d = $('#detail');
+  if(!S.clients.length){
+    const first = brand().trainer.split(' ')[0];
+    d.innerHTML = `<div class="empty"><h2>${esc(t('welcome', {name: first ? ', ' + first : ''}))}</h2><p>${esc(t('addFirst'))}</p>
+      <p><button class="btn primary" type="button" data-act="addClient">${esc(t('addClient'))}</button></p></div>`;
+    return;
+  }
+  const td = todayStr(), code = todayCode();
+  const all = sortedClients();
+  const coming = all.filter(c => (c.days || []).includes(code) || sessionOn(c.id, td));
+  const others = all.filter(c => !coming.includes(c));
+  const marked = coming.filter(c => sessionOn(c.id, td)).length;
+  const alerts = all.map(c => ({c, a: alertsFor(c)})).filter(x => x.a.length);
+  const anyDays = all.some(c => (c.days || []).length);
+
+  const row = c => {
+    const s = sessionOn(c.id, td);
+    const info = `<button type="button" class="tname" data-open="${esc(c.id)}"><span class="avatar" aria-hidden="true">${esc(initials(c.name))}</span>
+      <span style="min-width:0"><b>${esc(c.name)}</b><small>${badgesFor(c)}</small></span></button>`;
+    const acts = s
+      ? `<span class="pill ${s.status}">${esc(statusWord(s.status))}</span>
+         ${s.status === 'done' ? `<button type="button" class="btn small" data-workout="${esc(c.id)}">${esc(s.exercises.length || s.parts.length ? t('editWorkout') : t('addWorkout'))}</button>` : ''}
+         <button type="button" class="btn small" data-undo="${esc(c.id)}">${esc(t('undo'))}</button>`
+      : `<button type="button" class="btn came" data-came="${esc(c.id)}">${esc(t('came'))}</button>
+         <button type="button" class="btn miss" data-miss="${esc(c.id)}" aria-label="${esc(t('notCame'))}" title="${esc(t('notCame'))}">✗</button>`;
+    return `<li class="trow${s ? ' marked' : ''}">${info}<div class="tact">${acts}</div></li>`;
+  };
+
+  const alertHtml = alerts.length ? alerts.map(({c, a}) => {
+    const msg = reminderText(c, a);
+    const btn = c.phone
+      ? `<a class="btn small wa" href="${esc(waLink(c.phone, msg))}" target="_blank" rel="noopener">${esc(t('remind'))}</a>`
+      : `<button type="button" class="btn small" data-editclient="${esc(c.id)}" title="${esc(t('noPhone'))}">${esc(t('remind'))}</button>`;
+    return `<li class="alert-row"><button type="button" class="tname" data-open="${esc(c.id)}"><span class="avatar" aria-hidden="true">${esc(initials(c.name))}</span>
+      <span style="min-width:0"><b>${esc(c.name)}</b><small>${a.map(x => `<span class="badge ${x.k === 'due' || x.k === 'finished' || x.k === 'expired' ? 'bad' : 'warn'}">${esc(alertLabel(x))}</span>`).join(' ')}</small></span></button>
+      <div class="tact">${btn}</div></li>`;
+  }).join('') : '';
+
+  d.innerHTML = `
+    <div class="dhead"><div class="who"><h2>${esc(t('today'))} · ${esc(niceDate(td, {weekday:'long', day:'numeric', month:'short'}))}</h2>
+      ${coming.length ? `<p>${esc(t('markedOf', {a:marked, b:coming.length}))}</p>` : ''}</div></div>
+    <section class="tsec"><h3>${esc(t('coming'))}</h3>
+      ${coming.length ? `<ul class="tlist">${coming.map(row).join('')}</ul>` : `<p class="hint">${esc(t('noneToday'))}</p>`}
+    </section>
+    <section class="tsec"><h3>${esc(t('attention'))}</h3>
+      ${alerts.length ? `<ul class="tlist">${alertHtml}</ul>` : `<p class="hint">${esc(t('allGood'))}</p>`}
+    </section>
+    ${others.length ? `<details class="more tsec" ${anyDays && coming.length ? '' : 'open'}><summary>${esc(t('everyone'))} (${others.length})</summary>
+      <ul class="tlist" style="margin-top:10px">${others.map(row).join('')}</ul></details>` : ''}`;
+}
+
+async function markDay(c, status){
+  const td = todayStr();
+  if(sessionOn(c.id, td)) return;
+  const s = {id:`${c.id}_${td}`, clientId:c.id, date:td, status, parts:[], types:[], exercises:[], bodyWeight:'', notes:''};
+  S.sessions.push(s); renderAll();          // show it straight away
+  try{ await api({action:'saveSession', session:s}); }
+  catch(err){ S.sessions = S.sessions.filter(x => x !== s); renderAll(); alert(err.message); }
+}
+async function undoDay(c){
+  const s = sessionOn(c.id, todayStr());
+  if(!s) return;
+  const hasDetails = s.exercises.length || s.parts.length || s.notes || s.bodyWeight;
+  if(hasDetails && !confirm(t('undoConfirm', {name:c.name}))) return;
+  S.sessions = S.sessions.filter(x => x !== s); renderAll();
+  try{ await api({action:'deleteSession', id:s.id}); }
+  catch(err){ S.sessions.push(s); renderAll(); alert(err.message); }
+}
+
+// ----- One client's page -----
 function monthSessions(c){
   const prefix = `${S.y}-${pad(S.m+1)}-`;
   return sessionsOf(c.id).filter(s => s.date.startsWith(prefix));
 }
 function dayLabel(s){
   if(s.status === 'done') return [...s.parts, ...(s.parts.length ? [] : s.types)].join(', ') || '✓';
-  return STATUS[s.status];
+  return statusWord(s.status);
 }
 
-function renderDetail(){
+function packageCard(c, edit){
+  const i = pkgInfo(c.id);
+  const trainer = !S.view;
+  const buttons = trainer ? `<div class="row">
+      <button class="btn small primary" type="button" data-act="newPkg">${esc(t('newPkg'))}</button>
+      ${i ? `<button class="btn small" type="button" data-act="addPay">${esc(t('addPay'))}</button>` : ''}
+      ${(() => { const a = alertsFor(c); return a.length && c.phone ? `<a class="btn small wa" href="${esc(waLink(c.phone, reminderText(c, a)))}" target="_blank" rel="noopener">${esc(t('remind'))}</a>` : ''; })()}
+    </div>` : '';
+  if(!i) return trainer ? `<div class="pkg"><h3>${esc(t('pkgTitle'))}</h3><p class="hint">${esc(t('noPkg'))}</p>${buttons}</div>` : '';
+  const pct = i.total ? Math.min(100, Math.round(i.used / i.total * 100)) : 0;
+  const leftCls = i.left <= 0 || i.expired ? 'bad' : i.left <= 2 ? 'warn' : 'good';
+  const dateLine = i.pkg.validUntil ? (i.expired ? t('endedOn', {date:shortDate(i.pkg.validUntil)}) : t('validTill', {date:shortDate(i.pkg.validUntil)})) : '';
+  const hist = `<details class="more"><summary>${esc(t('history'))}</summary><ul class="hist" style="margin-top:8px">
+    ${[...i.all].reverse().map(p => {
+      const tag = trainer ? 'button type="button"' : 'div';
+      return `<li><${tag} class="hrow" ${trainer ? `data-pkg="${esc(p.id)}"` : ''}><b>📦</b> ${esc(t('pkgRow', {n:p.sessions, price:money(p.price), date:shortDate(p.start)}))}
+        ${p.id === i.pkg.id ? `<span class="badge good">${esc(t('currentPkg'))}</span>` : ''}</${trainer ? 'button' : 'div'}></li>`;
+    }).join('')}
+    ${S.payments.filter(x => x.clientId === c.id).sort((a,b) => a.date < b.date ? 1 : -1).map(p => {
+      const tag = trainer ? 'button type="button"' : 'div';
+      return `<li><${tag} class="hrow" ${trainer ? `data-pay="${esc(p.id)}"` : ''}><b>💰</b> ${esc(t('payRow', {amt:money(p.amount), method:t('m_' + p.method)}))}<span class="spacer"></span><span class="hint">${esc(shortDate(p.date))}</span></${trainer ? 'button' : 'div'}></li>`;
+    }).join('') || `<li class="hint">${esc(t('noPayments'))}</li>`}
+  </ul></details>`;
+  return `<div class="pkg">
+    <h3>${esc(t('pkgTitle'))}</h3>
+    <div class="nums">
+      <div><div class="big ${leftCls}">${Math.max(0, i.left)}</div><div class="sub">${esc(t('leftBig'))}</div></div>
+      <div style="flex:1;min-width:160px"><div class="sub">${esc(t('used', {used:i.used, total:i.total}))}</div><div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+        ${dateLine ? `<div class="sub" style="margin-top:4px">${esc(dateLine)}</div>` : ''}</div>
+      <div><div class="big ${i.due > 0 ? 'bad' : 'good'}">${i.due > 0 ? '₹' + money(i.due) : '✓'}</div><div class="sub">${esc(i.due > 0 ? t('dueBig') : t('fullyPaid'))}</div></div>
+    </div>
+    <div class="sub">${esc(t('paidOf', {paid:money(i.curPaid), price:money(i.curPrice)}))}${brand().countMissed ? ' · ' + esc(t('countsMissed')) : ''}</div>
+    ${buttons}
+    ${hist}
+  </div>`;
+}
+
+function renderClientDetail(){
   const c = sel();
   const d = $('#detail');
-  $('#app').classList.toggle('picked', !!c && !S.view);
-  if(!c){
-    const first = brand().trainer.split(' ')[0];
-    d.innerHTML = `<div class="empty"><h2>Welcome${first ? ', ' + esc(first) : ''}</h2><p>${S.clients.length ? 'Pick a client to see their training calendar.' : 'Add your first client to start marking training days.'}</p></div>`;
-    return;
-  }
   const edit = !S.view || S.canEdit;
   const ms = monthSessions(c);
   const byDate = Object.fromEntries(ms.map(s => [s.date, s]));
   const count = st => ms.filter(s => s.status === st).length;
   const allDone = sessionsOf(c.id).filter(s => s.status === 'done').length;
+  const mon = MONTHS[S.m];
 
   // Body parts trained this month
   const tally = {};
   ms.filter(s => s.status === 'done').forEach(s => s.parts.forEach(p => tally[p] = (tally[p] || 0) + 1));
-  const tallyHtml = Object.entries(tally).sort((a,b) => b[1]-a[1]).map(([p,n]) => `<span class="tag">${esc(p)} × ${n}</span>`).join('') || '<span class="hint">Nothing recorded this month yet.</span>';
+  const tallyHtml = Object.entries(tally).sort((a,b) => b[1]-a[1]).map(([p,n]) => `<span class="tag">${esc(p)} × ${n}</span>`).join('') || `<span class="hint">${esc(t('nothingYet'))}</span>`;
 
   // Body weight
   const weights = sessionsOf(c.id).filter(s => s.bodyWeight);
@@ -829,12 +1344,12 @@ function renderDetail(){
   const offset = (first.getDay() + 6) % 7;
   let cal = DOW.map(x => `<div class="dow">${x}</div>`).join('');
   for(let i = 0; i < offset; i++) cal += `<div class="day pad" aria-hidden="true"></div>`;
-  const todayStr = ymd(today);
+  const td = todayStr();
   for(let n = 1; n <= days; n++){
     const ds = `${S.y}-${pad(S.m+1)}-${pad(n)}`, s = byDate[ds];
     const dow = (offset + n - 1) % 7;
-    const cls = ['day', s ? s.status : '', ds === todayStr ? 'today' : '', dow === 6 ? 'sun' : ''].join(' ');
-    const label = s ? `${niceDate(ds)}: ${STATUS[s.status]}${s.parts.length ? ', ' + s.parts.join(', ') : ''}` : `${niceDate(ds)}${edit ? ': add training day' : ''}`;
+    const cls = ['day', s ? s.status : '', ds === td ? 'today' : '', dow === 6 ? 'sun' : ''].join(' ');
+    const label = s ? `${niceDate(ds)}: ${statusWord(s.status)}${s.parts.length ? ', ' + s.parts.join(', ') : ''}` : `${niceDate(ds)}${edit ? t('addDayAria') : ''}`;
     cal += `<button type="button" class="${cls}" data-date="${ds}" aria-label="${esc(label)}"><span class="n">${n}</span>${s ? `<span class="t">${esc(dayLabel(s))}</span>` : ''}</button>`;
   }
 
@@ -846,60 +1361,75 @@ function renderDetail(){
     }).join('');
     const tag = edit ? 'button type="button"' : 'div';
     return `<${tag} class="scard" id="s-${s.date}" data-date="${s.date}">
-      <span class="top2"><span class="date">${esc(niceDate(s.date, {weekday:'short', day:'numeric', month:'short'}))}</span><span class="pill ${s.status}">${STATUS[s.status]}</span>
+      <span class="top2"><span class="date">${esc(niceDate(s.date, {weekday:'short', day:'numeric', month:'short'}))}</span><span class="pill ${s.status}">${esc(statusWord(s.status))}</span>
         ${s.bodyWeight ? `<span class="tag plain">⚖ ${esc(s.bodyWeight)} kg</span>` : ''}</span>
-      ${s.parts.length || s.types.length ? `<span class="tally">${s.parts.map(p => `<span class="tag">${esc(p)}</span>`).join('')}${s.types.map(t => `<span class="tag plain">${esc(t)}</span>`).join('')}</span>` : ''}
+      ${s.parts.length || s.types.length ? `<span class="tally">${s.parts.map(p => `<span class="tag">${esc(p)}</span>`).join('')}${s.types.map(x => `<span class="tag plain">${esc(x)}</span>`).join('')}</span>` : ''}
       ${ex ? `<ul>${ex}</ul>` : ''}
       ${s.notes ? `<span class="note">${esc(s.notes)}</span>` : ''}
     </${edit ? 'button' : 'div'}>`;
-  }).join('') || `<p class="hint">No training days in ${MONTHS[S.m]} yet.${edit ? ' Tap a date on the calendar to add one.' : ''}</p>`;
+  }).join('') || `<p class="hint">${esc(t('noDaysIn', {mon}))}${edit ? esc(t('tapDate')) : ''}</p>`;
 
   d.innerHTML = `
     <div class="dhead">
-      ${S.view ? '' : '<button type="button" class="btn small back-btn" data-act="back">‹ Clients</button>'}
-      <div class="who"><h2>${S.view ? 'Hi, ' : ''}${esc(c.name)}</h2>
-        <p>${[c.phone && !S.view ? esc(c.phone) : '', c.start ? 'Since ' + esc(niceDate(c.start, {day:'numeric', month:'short', year:'numeric'})) : '', `${allDone} session${allDone === 1 ? '' : 's'} done in total`].filter(Boolean).join(' · ')}</p></div>
-      ${S.view ? '' : '<button type="button" class="btn small" data-act="editClient">Edit</button>'}
+      ${S.view ? '' : `<button type="button" class="btn small back-btn" data-act="back">${esc(t('back'))}</button>`}
+      <div class="who"><h2>${esc(S.view ? t('hiName', {name:c.name}) : c.name)}</h2>
+        <p>${[c.phone && !S.view ? esc(c.phone) : '', c.start ? esc(t('since', {date: niceDate(c.start, {day:'numeric', month:'short', year:'numeric'})})) : '', esc(allDone === 1 ? t('total1') : t('total', {n:allDone}))].filter(Boolean).join(' · ')}</p></div>
+      ${S.view ? '' : `<button type="button" class="btn small" data-act="editClient">${esc(t('edit'))}</button>`}
     </div>
+    ${packageCard(c, edit)}
     <div class="row">
-      <div class="mnav"><button class="btn small" type="button" data-act="prev" aria-label="Previous month">‹</button><span>${MONTHS[S.m]} ${S.y}</span><button class="btn small" type="button" data-act="next" aria-label="Next month">›</button></div>
-      <button class="btn small" type="button" data-act="thisMonth">Today</button>
+      <div class="mnav"><button class="btn small" type="button" data-act="prev" aria-label="${esc(t('prevMonth'))}">‹</button><span>${mon} ${S.y}</span><button class="btn small" type="button" data-act="next" aria-label="${esc(t('nextMonth'))}">›</button></div>
+      <button class="btn small" type="button" data-act="thisMonth">${esc(t('todayBtn'))}</button>
       <span class="spacer"></span>
-      <div class="legend"><span><i style="background:var(--done-bg);border:1px solid var(--done)"></i>Done</span><span><i style="background:var(--miss-bg);border:1px solid var(--miss)"></i>Missed</span><span><i style="background:var(--canc-bg);border:1px solid var(--canc)"></i>Cancelled</span></div>
+      <div class="legend"><span><i style="background:var(--done-bg);border:1px solid var(--done)"></i>${esc(t('legendDone'))}</span><span><i style="background:var(--miss-bg);border:1px solid var(--miss)"></i>${esc(t('legendMissed'))}</span><span><i style="background:var(--canc-bg);border:1px solid var(--canc)"></i>${esc(t('legendCancelled'))}</span></div>
     </div>
     <div class="cal">${cal}</div>
     <div class="row">
-      ${edit ? '<button class="btn primary" type="button" data-act="addToday">+ Mark today</button>' : ''}
-      ${S.view ? '' : '<button class="btn" type="button" data-act="share">Share client link</button>'}
-      <button class="btn" type="button" data-act="print">Print / PDF report</button>
+      ${edit ? `<button class="btn primary" type="button" data-act="addToday">${esc(t('markToday'))}</button>` : ''}
+      ${S.view ? '' : `<button class="btn" type="button" data-act="share">${esc(t('share'))}</button>`}
+      <button class="btn" type="button" data-act="print">${esc(t('print'))}</button>
     </div>
     <div class="stats">
-      <div class="stat done"><b>${count('done')}</b><span>Done in ${MONTHS[S.m].slice(0,3)}</span></div>
-      <div class="stat missed"><b>${count('missed')}</b><span>Missed</span></div>
-      <div class="stat cancelled"><b>${count('cancelled')}</b><span>Cancelled</span></div>
-      <div class="stat"><b>${w ? esc(w) : '–'}</b><span>Latest body weight (kg)</span></div>
+      <div class="stat done"><b>${count('done')}</b><span>${esc(t('statDone', {mon: mon.slice(0,3)}))}</span></div>
+      <div class="stat missed"><b>${count('missed')}</b><span>${esc(t('statMissed'))}</span></div>
+      <div class="stat cancelled"><b>${count('cancelled')}</b><span>${esc(t('statCancelled'))}</span></div>
+      <div class="stat"><b>${w ? esc(w) : '–'}</b><span>${esc(t('statWeight'))}</span></div>
     </div>
-    <div class="field"><h3>Body parts trained in ${MONTHS[S.m]}</h3><div class="tally">${tallyHtml}</div></div>
-    <div class="field"><h3>Training days</h3><div class="slist">${cards}</div></div>`;
+    <div class="field"><h3>${esc(t('partsIn', {mon}))}</h3><div class="tally">${tallyHtml}</div></div>
+    <div class="field"><h3>${esc(t('trainingDays'))}</h3><div class="slist">${cards}</div></div>`;
 }
 
 $('#detail').onclick = e => {
-  const t = e.target.closest('[data-act],[data-date]'); if(!t) return;
-  const act = t.dataset.act, c = sel();
-  if(t.dataset.date){
+  const tEl = e.target.closest('[data-act],[data-date],[data-came],[data-miss],[data-undo],[data-workout],[data-open],[data-pkg],[data-pay],[data-editclient]');
+  if(!tEl) return;
+  const ds = tEl.dataset;
+  const byId = id => S.clients.find(c => c.id === id);
+  if(ds.came){ markDay(byId(ds.came), 'done'); return; }
+  if(ds.miss){ markDay(byId(ds.miss), 'missed'); return; }
+  if(ds.undo){ undoDay(byId(ds.undo)); return; }
+  if(ds.workout){ openSession(byId(ds.workout), todayStr()); return; }
+  if(ds.open){ openClientView(ds.open); return; }
+  if(ds.editclient){ openClient(byId(ds.editclient)); return; }
+  if(ds.pkg){ openPkg(sel(), S.packages.find(p => p.id === ds.pkg)); return; }
+  if(ds.pay){ openPay(sel(), S.payments.find(p => p.id === ds.pay)); return; }
+  const act = ds.act, c = sel();
+  if(ds.date){
     const edit = !S.view || S.canEdit;
-    if(edit) openSession(c, t.dataset.date);
-    else { const card = document.getElementById('s-' + t.dataset.date); if(card){ card.scrollIntoView({behavior:'smooth', block:'center'}); card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); } }
+    if(edit) openSession(c, ds.date);
+    else { const card = document.getElementById('s-' + ds.date); if(card){ card.scrollIntoView({behavior:'smooth', block:'center'}); card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); } }
     return;
   }
   if(act === 'prev'){ if(--S.m < 0){ S.m = 11; S.y--; } renderDetail(); }
   else if(act === 'next'){ if(++S.m > 11){ S.m = 0; S.y++; } renderDetail(); }
   else if(act === 'thisMonth'){ S.y = today.getFullYear(); S.m = today.getMonth(); renderDetail(); }
-  else if(act === 'addToday') openSession(c, ymd(new Date()));
+  else if(act === 'addToday') openSession(c, todayStr());
   else if(act === 'editClient') openClient(c);
+  else if(act === 'addClient') openClient(null);
   else if(act === 'share') openShare(c);
   else if(act === 'print') printReport(c);
-  else if(act === 'back'){ S.selId = null; renderAll(); }
+  else if(act === 'newPkg') openPkg(c, null);
+  else if(act === 'addPay') openPay(c, null);
+  else if(act === 'back'){ S.selId = null; renderAll(); window.scrollTo({top:0}); }
 };
 
 // ================= Training day dialog =================
@@ -909,10 +1439,10 @@ $('#exList').innerHTML = CONFIG.exercises.map(x => `<option value="${esc(x)}">`)
 function exRow(x){
   const div = document.createElement('div');
   div.className = 'exrow';
-  div.innerHTML = `<input class="exname" type="text" list="exList" placeholder="Exercise" aria-label="Exercise" value="${esc(x.name)}">
-    <input type="text" inputmode="numeric" placeholder="Sets" aria-label="Sets" value="${esc(x.sets)}">
-    <input type="text" placeholder="Reps" aria-label="Reps" value="${esc(x.reps)}">
-    <input type="text" inputmode="decimal" placeholder="kg" aria-label="Weight in kg" value="${esc(x.weight)}">
+  div.innerHTML = `<input class="exname" type="text" list="exList" placeholder="${esc(t('exName'))}" aria-label="${esc(t('exName'))}" value="${esc(x.name)}">
+    <input type="text" inputmode="numeric" placeholder="${esc(t('sets'))}" aria-label="${esc(t('sets'))}" value="${esc(x.sets)}">
+    <input type="text" placeholder="${esc(t('reps'))}" aria-label="${esc(t('reps'))}" value="${esc(x.reps)}">
+    <input type="text" inputmode="decimal" placeholder="kg" aria-label="kg" value="${esc(x.weight)}">
     <button type="button" class="x" aria-label="Remove exercise">×</button>`;
   div.querySelector('.x').onclick = () => div.remove();
   return div;
@@ -922,14 +1452,14 @@ function setStatus(v){
   $('#sdDoneBits').hidden = v !== 'done';
 }
 $('#sdStatus').onclick = e => { const b = e.target.closest('button'); if(b) setStatus(b.dataset.v); };
-['#sdParts','#sdTypes'].forEach(id => $(id).onclick = e => { const b = e.target.closest('.chip'); if(b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+['#sdParts','#sdTypes','#cdDays'].forEach(id => $(id).onclick = e => { const b = e.target.closest('.chip'); if(b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
 $('#sdAddEx').onclick = () => { const r = exRow({}); $('#sdEx').appendChild(r); r.querySelector('input').focus(); };
 
 function fillSession(s){
   const known = s.parts.filter(p => CONFIG.bodyParts.includes(p));
   $('#sdParts').innerHTML = chipHtml(CONFIG.bodyParts, known);
   $('#sdOther').value = s.parts.filter(p => !CONFIG.bodyParts.includes(p)).join(', ');
-  const types = [...CONFIG.trainingTypes, ...s.types.filter(t => !CONFIG.trainingTypes.includes(t))];
+  const types = [...CONFIG.trainingTypes, ...s.types.filter(x => !CONFIG.trainingTypes.includes(x))];
   $('#sdTypes').innerHTML = chipHtml(types, s.types);
   $('#sdEx').innerHTML = '';
   (s.exercises.length ? s.exercises : [{}]).forEach(x => $('#sdEx').appendChild(exRow(x)));
@@ -939,7 +1469,7 @@ function openSession(c, date){
   const existing = S.sessions.find(s => s.clientId === c.id && s.date === date);
   const s = existing || {id:'', clientId:c.id, date, status:'done', parts:[], types:[], exercises:[], bodyWeight:'', notes:''};
   S.editing = {client:c, orig: existing || null};
-  $('#sdTitle').textContent = existing ? 'Edit training day' : 'Add training day';
+  $('#sdTitle').textContent = existing ? t('sdEdit') : t('sdAdd');
   $('#sdDate').value = date;
   setStatus(s.status);
   fillSession(s);
@@ -952,10 +1482,10 @@ function openSession(c, date){
 
 $('#sdRepeat').onclick = () => {
   const {client} = S.editing, date = $('#sdDate').value;
-  const prev = sessionsOf(client.id).filter(s => s.status === 'done' && s.date < date).pop();
-  if(!prev){ setMsg($('#sdMsg'), 'No earlier workout to copy.'); return; }
+  const prev = sessionsOf(client.id).filter(s => s.status === 'done' && s.date < date && (s.exercises.length || s.parts.length)).pop();
+  if(!prev){ setMsg($('#sdMsg'), t('noEarlier')); return; }
   fillSession({...prev});
-  setMsg($('#sdMsg'), `Copied the workout from ${niceDate(prev.date)}. Change anything that's different today.`, 'ok');
+  setMsg($('#sdMsg'), t('copied', {date: niceDate(prev.date)}), 'ok');
 };
 
 function readSessionForm(){
@@ -982,17 +1512,17 @@ function readSessionForm(){
 $('#sessionForm').onsubmit = async e => {
   e.preventDefault();
   const s = readSessionForm(), {orig} = S.editing;
-  if(!s.date){ setMsg($('#sdMsg'), 'Pick a date.', 'err'); return; }
+  if(!s.date){ setMsg($('#sdMsg'), t('pickDate'), 'err'); return; }
   const clash = S.sessions.find(x => x.id === s.id);
-  if(clash && (!orig || orig.id !== s.id) && !confirm(`${niceDate(s.date)} already has a training day. Replace it?`)) return;
-  setMsg($('#sdMsg'), 'Saving…');
+  if(clash && (!orig || orig.id !== s.id) && !confirm(t('replaceDay', {date: niceDate(s.date)}))) return;
+  setMsg($('#sdMsg'), t('saving'));
   $('#sdSave').disabled = true;
   try{
     await api({action:'saveSession', session:s});
     if(orig && orig.id !== s.id) await api({action:'deleteSession', id:orig.id});
     S.sessions = S.sessions.filter(x => x.id !== s.id && (!orig || x.id !== orig.id));
     S.sessions.push(s);
-    const d = parseYmd(s.date); S.y = d.getFullYear(); S.m = d.getMonth();
+    if(sel()){ const d = parseYmd(s.date); S.y = d.getFullYear(); S.m = d.getMonth(); }
     sdlg.close();
     S.view ? renderDetail() : renderAll();
   }catch(err){ setMsg($('#sdMsg'), err.message, 'err'); }
@@ -1001,8 +1531,8 @@ $('#sessionForm').onsubmit = async e => {
 
 $('#sdDelete').onclick = async () => {
   const {orig} = S.editing;
-  if(!orig || !confirm(`Delete the training day on ${niceDate(orig.date)}?`)) return;
-  setMsg($('#sdMsg'), 'Deleting…');
+  if(!orig || !confirm(t('confirmDelDay', {date: niceDate(orig.date)}))) return;
+  setMsg($('#sdMsg'), t('deleting'));
   try{
     await api({action:'deleteSession', id:orig.id});
     S.sessions = S.sessions.filter(x => x.id !== orig.id);
@@ -1016,10 +1546,11 @@ const cdlg = $('#clientDlg');
 let editingClient = null;
 function openClient(c){
   editingClient = c || null;
-  $('#cdTitle').textContent = c ? 'Edit client' : 'New client';
+  $('#cdTitle').textContent = c ? t('editClient') : t('newClient');
   $('#cdName').value = c ? c.name : '';
   $('#cdPhone').value = c ? c.phone : '';
   $('#cdStart').value = c ? c.start : ymd(new Date());
+  $('#cdDays').innerHTML = chipHtml(DOW, c ? (c.days || []) : []);
   $('#cdDelete').hidden = !c;
   // The phone's contact picker exists in Chrome on Android. Elsewhere the button stays hidden.
   $('#cdPickBox').hidden = !!c || !canPickContacts();
@@ -1027,63 +1558,16 @@ function openClient(c){
   cdlg.showModal();
 }
 $('#addClientBtn').onclick = () => openClient(null);
-
-// ----- Add clients from the phone's contacts -----
-const canPickContacts = () => !!(navigator.contacts && navigator.contacts.select);
-const last10 = p => String(p || '').replace(/\D/g, '').slice(-10);
-function tidyPhone(t){
-  const raw = String(t || '').trim();
-  let d = raw.replace(/\D/g, '');
-  if(d.length === 12 && d.startsWith('91')) d = d.slice(2);
-  else if(d.length === 11 && d.startsWith('0')) d = d.slice(1);
-  return d.length === 10 ? `${d.slice(0,5)} ${d.slice(5)}` : raw;   // Indian mobile → "98765 43210"; others as they are
-}
-const existingByPhone = phone => { const k = last10(phone); return k.length === 10 ? S.clients.find(c => last10(c.phone) === k) : null; };
-$('#cdPick').onclick = async () => {
-  let picked;
-  try{ picked = await navigator.contacts.select(['name', 'tel'], {multiple: true}); }
-  catch(e){ setMsg($('#cdMsg'), 'Could not open your contacts. Type the name and number instead.', 'err'); return; }
-  if(!picked || !picked.length) return;   // closed without picking
-  const people = picked.map(p => ({name: ((p.name || [])[0] || '').trim(), phone: tidyPhone((p.tel || [])[0])}))
-    .filter(p => p.name || p.phone);
-  if(people.length === 1){
-    const p = people[0], dup = existingByPhone(p.phone);
-    $('#cdName').value = p.name; $('#cdPhone').value = p.phone;
-    setMsg($('#cdMsg'), dup ? `${dup.name} already has this number. Save only if this is a different person.` : 'Check the name, then tap Save.', dup ? 'err' : 'ok');
-    $('#cdName').focus();
-    return;
-  }
-  // Several people: add them all now, skipping anyone already in the list.
-  const start = $('#cdStart').value || ymd(new Date());
-  let added = 0, skipped = [], firstId = null;
-  $('#cdPick').disabled = true;
-  try{
-    for(const p of people){
-      if(!p.name){ skipped.push(p.phone); continue; }
-      const dup = existingByPhone(p.phone);
-      if(dup){ skipped.push(p.name); continue; }
-      setMsg($('#cdMsg'), `Adding ${added + 1} of ${people.length}…`);
-      const c = {id: rid(10), token: rid(24), name: p.name, phone: p.phone, start, created: ymd(new Date())};
-      await api({action:'saveClient', client:c});
-      S.clients.push(c); added++; firstId = firstId || c.id;
-    }
-    if(firstId) S.selId = firstId;
-    renderAll();
-    if(!skipped.length){ cdlg.close(); return; }
-    setMsg($('#cdMsg'), `Added ${added}. Skipped ${skipped.length} already in your list or without a name: ${skipped.join(', ')}.`, added ? 'ok' : 'err');
-  }catch(err){
-    renderAll();
-    setMsg($('#cdMsg'), `Added ${added}, then stopped: ${err.message}`, 'err');
-  }finally{ $('#cdPick').disabled = false; }
-};
+const pickedDays = () => [...$('#cdDays').querySelectorAll('.chip[aria-pressed="true"]')].map(b => b.textContent);
 $('#clientForm').onsubmit = async e => {
   e.preventDefault();
   const name = $('#cdName').value.trim();
-  if(!name){ setMsg($('#cdMsg'), 'Type the client’s name.', 'err'); return; }
+  if(!name){ setMsg($('#cdMsg'), t('typeName'), 'err'); return; }
+  const phone = tidyPhone($('#cdPhone').value);
   const c = editingClient
-    ? {...editingClient, name, phone:$('#cdPhone').value.trim(), start:$('#cdStart').value}
-    : {id: rid(10), token: rid(24), name, phone:$('#cdPhone').value.trim(), start:$('#cdStart').value, created: ymd(new Date())};
-  setMsg($('#cdMsg'), 'Saving…'); $('#cdSave').disabled = true;
+    ? {...editingClient, name, phone, start:$('#cdStart').value, days:pickedDays()}
+    : {id: rid(10), token: rid(24), name, phone, start:$('#cdStart').value, created: ymd(new Date()), days:pickedDays()};
+  setMsg($('#cdMsg'), t('saving')); $('#cdSave').disabled = true;
   try{
     await api({action:'saveClient', client:c});
     S.clients = S.clients.filter(x => x.id !== c.id); S.clients.push(c);
@@ -1094,58 +1578,214 @@ $('#clientForm').onsubmit = async e => {
 };
 $('#cdDelete').onclick = async () => {
   const c = editingClient;
-  if(!c || !confirm(`Delete ${c.name} and all their training days? This cannot be undone.`)) return;
-  setMsg($('#cdMsg'), 'Deleting…');
+  if(!c || !confirm(t('confirmDelClient', {name:c.name}))) return;
+  setMsg($('#cdMsg'), t('deleting'));
   try{
     await api({action:'deleteClient', id:c.id});
     S.clients = S.clients.filter(x => x.id !== c.id);
     S.sessions = S.sessions.filter(s => s.clientId !== c.id);
+    S.packages = S.packages.filter(s => s.clientId !== c.id);
+    S.payments = S.payments.filter(s => s.clientId !== c.id);
     S.selId = null;
     cdlg.close(); renderAll();
   }catch(err){ setMsg($('#cdMsg'), err.message, 'err'); }
 };
 
+// ----- Add clients from the phone's contacts -----
+const canPickContacts = () => !!(navigator.contacts && navigator.contacts.select);
+const last10 = p => String(p || '').replace(/\D/g, '').slice(-10);
+function tidyPhone(x){
+  const raw = String(x || '').trim();
+  let d = raw.replace(/\D/g, '');
+  if(d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  else if(d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return d.length === 10 ? `${d.slice(0,5)} ${d.slice(5)}` : raw;   // Indian mobile → "98765 43210"; others as they are
+}
+const existingByPhone = phone => { const k = last10(phone); return k.length === 10 ? S.clients.find(c => last10(c.phone) === k) : null; };
+$('#cdPick').onclick = async () => {
+  let picked;
+  try{ picked = await navigator.contacts.select(['name', 'tel'], {multiple: true}); }
+  catch(e){ setMsg($('#cdMsg'), t('pickErr'), 'err'); return; }
+  if(!picked || !picked.length) return;   // closed without picking
+  const people = picked.map(p => ({name: ((p.name || [])[0] || '').trim(), phone: tidyPhone((p.tel || [])[0])}))
+    .filter(p => p.name || p.phone);
+  if(people.length === 1){
+    const p = people[0], dup = existingByPhone(p.phone);
+    $('#cdName').value = p.name; $('#cdPhone').value = p.phone;
+    setMsg($('#cdMsg'), dup ? t('dupWarn', {name:dup.name}) : t('checkName'), dup ? 'err' : 'ok');
+    $('#cdName').focus();
+    return;
+  }
+  // Several people: add them all now, skipping anyone already in the list.
+  const start = $('#cdStart').value || ymd(new Date());
+  const days = pickedDays();
+  let added = 0, skipped = [], firstId = null;
+  $('#cdPick').disabled = true;
+  try{
+    for(const p of people){
+      if(!p.name){ skipped.push(p.phone); continue; }
+      const dup = existingByPhone(p.phone);
+      if(dup){ skipped.push(p.name); continue; }
+      setMsg($('#cdMsg'), t('adding', {a: added + 1, b: people.length}));
+      const c = {id: rid(10), token: rid(24), name: p.name, phone: p.phone, start, created: ymd(new Date()), days};
+      await api({action:'saveClient', client:c});
+      S.clients.push(c); added++; firstId = firstId || c.id;
+    }
+    renderAll();
+    if(!skipped.length){ cdlg.close(); return; }
+    setMsg($('#cdMsg'), t('addedSkipped', {a:added, b:skipped.length, list:skipped.join(', ')}), added ? 'ok' : 'err');
+  }catch(err){
+    renderAll();
+    setMsg($('#cdMsg'), t('addedStopped', {a:added, err:err.message}), 'err');
+  }finally{ $('#cdPick').disabled = false; }
+};
+
+// ================= Package dialog =================
+const pdlg = $('#pkgDlg');
+let editingPkg = null, pkgClient = null, pdMethod = 'UPI';
+const chipsOf = (list, active, attr) => list.map(([v, label]) => `<button type="button" class="chip" data-${attr}="${esc(v)}" aria-pressed="${String(v) === String(active)}">${esc(label)}</button>`).join('');
+function drawPkgChips(){
+  $('#pdSessChips').innerHTML = chipsOf(CONFIG.packageSizes.map(n => [n, String(n)]), $('#pdSessions').value, 'n');
+  const start = $('#pdStart').value || todayStr();
+  const opts = [['', t('noLimit')], [addMonths(start, 1), t('m1')], [addMonths(start, 2), t('m2')], [addMonths(start, 3), t('m3')]];
+  $('#pdValidChips').innerHTML = chipsOf(opts, $('#pdValid').value, 'v');
+  $('#pdPaidMethod').innerHTML = chipsOf(CONFIG.payMethods.map(m => [m, t('m_' + m)]), pdMethod, 'm');
+}
+$('#pdSessChips').onclick = e => { const b = e.target.closest('[data-n]'); if(b){ $('#pdSessions').value = b.dataset.n; drawPkgChips(); } };
+$('#pdValidChips').onclick = e => { const b = e.target.closest('[data-v]'); if(b){ $('#pdValid').value = b.dataset.v; drawPkgChips(); } };
+$('#pdPaidMethod').onclick = e => { const b = e.target.closest('[data-m]'); if(b){ pdMethod = b.dataset.m; drawPkgChips(); } };
+['#pdSessions','#pdStart','#pdValid'].forEach(id => $(id).addEventListener('input', drawPkgChips));
+function openPkg(c, p){
+  pkgClient = c; editingPkg = p || null;
+  const last = !p ? (pkgInfo(c.id) || {}).pkg : null;   // a new package starts like the last one
+  $('#pdTitle').textContent = p ? t('pdEdit') : t('pdNew');
+  $('#pdSessions').value = p ? p.sessions : (last ? last.sessions : 12);
+  $('#pdPrice').value = p ? p.price : (last ? last.price : '');
+  $('#pdStart').value = p ? p.start : todayStr();
+  $('#pdValid').value = p ? (p.validUntil || '') : '';
+  $('#pdNote').value = p ? (p.note || '') : '';
+  $('#pdPaid').value = '';
+  pdMethod = 'UPI';
+  $('#pdPaidBox').hidden = !!p;
+  $('#pdDelete').hidden = !p;
+  drawPkgChips();
+  setMsg($('#pdMsg'), '');
+  pdlg.showModal();
+}
+$('#pkgForm').onsubmit = async e => {
+  e.preventDefault();
+  const sessions = Math.round(Number($('#pdSessions').value));
+  const price = $('#pdPrice').value.trim() === '' ? NaN : Number($('#pdPrice').value);
+  const start = $('#pdStart').value, validUntil = $('#pdValid').value;
+  if(!(sessions >= 1 && sessions <= 500)){ setMsg($('#pdMsg'), t('errSessions'), 'err'); return; }
+  if(!(price >= 0)){ setMsg($('#pdMsg'), t('errPrice'), 'err'); return; }
+  if(!start){ setMsg($('#pdMsg'), t('pickDate'), 'err'); return; }
+  if(validUntil && validUntil < start){ setMsg($('#pdMsg'), t('errValid'), 'err'); return; }
+  const p = {id: editingPkg ? editingPkg.id : rid(12), clientId: pkgClient.id, sessions, price, start, validUntil, note: $('#pdNote').value.trim(), created: editingPkg ? editingPkg.created : ymd(new Date())};
+  const paidNow = Number($('#pdPaid').value) || 0;
+  setMsg($('#pdMsg'), t('saving')); $('#pdSave').disabled = true;
+  try{
+    await api({action:'savePackage', package:p});
+    S.packages = S.packages.filter(x => x.id !== p.id); S.packages.push(p);
+    if(!editingPkg && paidNow > 0){
+      const pay = {id: rid(12), clientId: pkgClient.id, packageId: p.id, date: start <= todayStr() ? todayStr() : start, amount: paidNow, method: pdMethod, note:'', created: ymd(new Date())};
+      await api({action:'savePayment', payment:pay});
+      S.payments.push(pay);
+    }
+    pdlg.close(); renderAll();
+  }catch(err){ setMsg($('#pdMsg'), err.message, 'err'); }
+  finally{ $('#pdSave').disabled = false; }
+};
+$('#pdDelete').onclick = async () => {
+  const p = editingPkg;
+  if(!p || !confirm(t('confirmDelPkg'))) return;
+  setMsg($('#pdMsg'), t('deleting'));
+  try{
+    await api({action:'deletePackage', id:p.id});
+    S.packages = S.packages.filter(x => x.id !== p.id);
+    S.payments = S.payments.filter(x => x.packageId !== p.id);
+    pdlg.close(); renderAll();
+  }catch(err){ setMsg($('#pdMsg'), err.message, 'err'); }
+};
+
+// ================= Payment dialog =================
+const ydlg = $('#payDlg');
+let editingPay = null, payClient = null, pyMethod = 'UPI';
+function drawPayChips(){ $('#pyMethod').innerHTML = chipsOf(CONFIG.payMethods.map(m => [m, t('m_' + m)]), pyMethod, 'm'); }
+$('#pyMethod').onclick = e => { const b = e.target.closest('[data-m]'); if(b){ pyMethod = b.dataset.m; drawPayChips(); } };
+function openPay(c, p){
+  payClient = c; editingPay = p || null;
+  const i = pkgInfo(c.id);
+  $('#pyTitle').textContent = p ? t('pyEdit') : t('pyNew');
+  $('#pyAmount').value = p ? p.amount : (i && i.due > 0 ? i.due : '');
+  $('#pyDate').value = p ? p.date : todayStr();
+  $('#pyNote').value = p ? (p.note || '') : '';
+  pyMethod = p ? p.method : 'UPI';
+  const pk = i ? [...i.all].reverse() : [];
+  $('#pyPkg').innerHTML = pk.map(x => `<option value="${esc(x.id)}">${esc(t('pkgRow', {n:x.sessions, price:money(x.price), date:shortDate(x.start)}))}</option>`).join('') + `<option value="">${esc(t('pyNone'))}</option>`;
+  $('#pyPkg').value = p ? (p.packageId || '') : (pk[0] ? pk[0].id : '');
+  $('#pyDelete').hidden = !p;
+  drawPayChips();
+  setMsg($('#pyMsg'), '');
+  ydlg.showModal();
+}
+$('#payForm').onsubmit = async e => {
+  e.preventDefault();
+  const amount = Number($('#pyAmount').value);
+  if(!(amount > 0)){ setMsg($('#pyMsg'), t('errAmount'), 'err'); return; }
+  if(!$('#pyDate').value){ setMsg($('#pyMsg'), t('pickDate'), 'err'); return; }
+  const p = {id: editingPay ? editingPay.id : rid(12), clientId: payClient.id, packageId: $('#pyPkg').value, date: $('#pyDate').value, amount, method: pyMethod, note: $('#pyNote').value.trim(), created: editingPay ? editingPay.created : ymd(new Date())};
+  setMsg($('#pyMsg'), t('saving')); $('#pySave').disabled = true;
+  try{
+    await api({action:'savePayment', payment:p});
+    S.payments = S.payments.filter(x => x.id !== p.id); S.payments.push(p);
+    ydlg.close(); renderAll();
+  }catch(err){ setMsg($('#pyMsg'), err.message, 'err'); }
+  finally{ $('#pySave').disabled = false; }
+};
+$('#pyDelete').onclick = async () => {
+  const p = editingPay;
+  if(!p || !confirm(t('confirmDelPay'))) return;
+  setMsg($('#pyMsg'), t('deleting'));
+  try{
+    await api({action:'deletePayment', id:p.id});
+    S.payments = S.payments.filter(x => x.id !== p.id);
+    ydlg.close(); renderAll();
+  }catch(err){ setMsg($('#pyMsg'), err.message, 'err'); }
+};
+
 // ================= Share dialog =================
 const shdlg = $('#shareDlg');
 const clientLink = c => `${baseUrl()}#c=${encodeURIComponent(c.token)}&api=${encodeURIComponent(cfg.api)}`;
-function waNumber(phone){
-  let d = String(phone || '').replace(/\D/g, '');
-  if(d.length === 11 && d[0] === '0') d = d.slice(1);
-  if(d.length === 10) d = '91' + d;   // Indian mobile number without country code
-  return d;
-}
 function fillShare(c){
   const link = clientLink(c);
   $('#shLink').textContent = link;
-  const at = brand().gym ? ` at ${brand().gym}` : '';
-  const text = `Hi ${c.name}, here is your personal training record${at}. You can see and update your training days here: ${link}`;
-  $('#shWa').href = `https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(text)}`;
+  const at = brand().gym ? t('atGym', {gym: brand().gym}) : '';
+  $('#shWa').href = waLink(c.phone, t('waShare', {name:c.name, at, link}));
 }
 function openShare(c){
   setMsg($('#shMsg'), '');
   if(cfg.mode !== 'sheet'){
-    $('#shHint').textContent = cfg.mode === 'demo'
-      ? `In your own tracker, this sends ${c.name} a private link on WhatsApp. They see only their own calendar and training days, never other clients. (Client links need the Google Sheet, so they don't work in the demo.)`
-      : 'Client links need the Google Sheet. Open Settings and connect it first.';
+    $('#shHint').textContent = cfg.mode === 'demo' ? t('shDemo', {name:c.name}) : t('shNeedSheet');
     $('#shLink').textContent = ''; $('#shWa').hidden = true; $('#shCopy').hidden = true; $('#shNew').closest('details').hidden = true;
   } else {
-    $('#shHint').textContent = `${c.name} can open this link to see their calendar and training days, and add or change their own days. No password is needed, and they can't see other clients.`;
+    $('#shHint').textContent = t('shHint', {name:c.name});
     $('#shWa').hidden = false; $('#shCopy').hidden = false; $('#shNew').closest('details').hidden = false;
     fillShare(c);
   }
   shdlg.showModal();
 }
-$('#shCopy').onclick = () => copyText($('#shLink').textContent, $('#shMsg'), 'Link copied.');
+$('#shCopy').onclick = () => copyText($('#shLink').textContent, $('#shMsg'), t('linkCopied'));
 $('#shNew').onclick = async () => {
   const c = sel();
-  if(!confirm(`Make a new link for ${c.name}? The old link will stop working.`)) return;
+  if(!confirm(t('confirmNewLink', {name:c.name}))) return;
   const updated = {...c, token: rid(24)};
-  setMsg($('#shMsg'), 'Making a new link…');
+  setMsg($('#shMsg'), t('makingLink'));
   try{
     await api({action:'saveClient', client:updated});
     S.clients = S.clients.map(x => x.id === c.id ? updated : x);
     fillShare(updated);
-    setMsg($('#shMsg'), 'New link ready. Send it to the client again.', 'ok');
+    setMsg($('#shMsg'), t('newLinkReady'), 'ok');
   }catch(err){ setMsg($('#shMsg'), err.message, 'err'); }
 };
 async function copyText(text, msgEl, okMsg){
@@ -1158,7 +1798,7 @@ document.querySelectorAll('dialog').forEach(dlg => {
   dlg.addEventListener('click', e => { if(e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
 });
 
-// ================= Printed monthly report =================
+// ================= Printed monthly report (in English) =================
 function printReport(c){
   const ms = monthSessions(c);
   const byDate = Object.fromEntries(ms.map(s => [s.date, s]));
@@ -1167,14 +1807,18 @@ function printReport(c){
   const wText = weights.length > 1 ? `${esc(weights[0].bodyWeight)} → ${esc(weights[weights.length-1].bodyWeight)} kg` : weights.length ? `${esc(weights[0].bodyWeight)} kg` : '–';
   const tally = {};
   ms.filter(s => s.status === 'done').forEach(s => s.parts.forEach(p => tally[p] = (tally[p] || 0) + 1));
+  const i = pkgInfo(c.id);
+  const pkgLine = i ? `<p style="margin:0 0 8px">Package: <b>${i.total} sessions</b> from ${esc(shortDate(i.pkg.start))}${i.pkg.validUntil ? ' to ' + esc(shortDate(i.pkg.validUntil)) : ''} · ${i.used} used · <b>${Math.max(0, i.left)} left</b> · Paid ₹${money(i.curPaid)} of ₹${money(i.curPrice)}${i.due > 0 ? ` · <b>₹${money(i.due)} due</b>` : ''}</p>` : '';
 
+  const STATUS_EN = {done:'Done', missed:'Missed', cancelled:'Cancelled'};
+  const labelEn = s => s.status === 'done' ? ([...s.parts, ...(s.parts.length ? [] : s.types)].join(', ') || '✓') : STATUS_EN[s.status];
   const first = new Date(S.y, S.m, 1), days = new Date(S.y, S.m+1, 0).getDate(), offset = (first.getDay()+6) % 7;
   let cal = DOW.map(x => `<div class="h">${x}</div>`).join('') + '<div class="p"></div>'.repeat(offset);
   for(let n = 1; n <= days; n++){
     const s = byDate[`${S.y}-${pad(S.m+1)}-${pad(n)}`];
-    cal += `<div class="${s ? s.status : ''}"><b>${n}</b>${s ? '<br>' + esc(dayLabel(s)) : ''}</div>`;
+    cal += `<div class="${s ? s.status : ''}"><b>${n}</b>${s ? '<br>' + esc(labelEn(s)) : ''}</div>`;
   }
-  const rows = ms.map(s => `<tr><td>${esc(niceDate(s.date))}</td><td>${STATUS[s.status]}</td><td>${esc(s.parts.join(', '))}</td><td>${esc(s.types.join(', '))}</td>
+  const rows = ms.map(s => `<tr><td>${esc(niceDate(s.date))}</td><td>${STATUS_EN[s.status]}</td><td>${esc(s.parts.join(', '))}</td><td>${esc(s.types.join(', '))}</td>
     <td>${s.exercises.map(x => esc(`${x.name}${x.sets || x.reps ? ` ${x.sets || '?'}×${x.reps || '?'}` : ''}${x.weight ? ` @ ${x.weight} kg` : ''}`)).join('<br>')}</td>
     <td>${esc(s.bodyWeight)}</td><td>${esc(s.notes)}</td></tr>`).join('');
 
@@ -1182,6 +1826,7 @@ function printReport(c){
     <div class="rp-head"><div><div class="rp-gym">${esc(brand().gym || 'Personal training')}</div><div>Personal training report</div></div>
       <div class="r"><b>${esc(c.name)}</b><br>${brand().trainer ? 'Trainer: ' + esc(brand().trainer) + '<br>' : ''}${MONTHS[S.m]} ${S.y}</div></div>
     <div class="rp-stats"><span><b>${count('done')}</b> done</span><span><b>${count('missed')}</b> missed</span><span><b>${count('cancelled')}</b> cancelled</span><span>Body weight: <b>${wText}</b></span></div>
+    ${pkgLine}
     ${Object.keys(tally).length ? `<p style="margin:0 0 8px">Body parts: ${Object.entries(tally).sort((a,b) => b[1]-a[1]).map(([p,n]) => `${esc(p)} × ${n}`).join(' · ')}</p>` : ''}
     <div class="rp-cal">${cal}</div>
     ${rows ? `<table class="rp-tbl"><thead><tr><th>Date</th><th>Status</th><th>Body parts</th><th>Training</th><th>Exercises</th><th>kg</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table>` : '<p>No training days recorded this month.</p>'}

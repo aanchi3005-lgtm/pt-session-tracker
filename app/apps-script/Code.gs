@@ -8,9 +8,11 @@
  *   3. Reload the sheet. Use the new "PT Tracker" menu → "Get trainer link",
  *      and send that link to the trainer. Opening it sets up their phone.
  *
- * Two tabs are used:
+ * Four tabs are used (they are made automatically):
  *   Clients  – one row per client
  *   Sessions – one row per client per training day
+ *   Packages – one row per session package sold (sessions, price, dates)
+ *   Payments – one row per payment received
  * The trainer can read them like any spreadsheet. Edit with care: the first two
  * columns (ID, Client ID / Link code) tie everything together.
  */
@@ -18,10 +20,16 @@
 // Filled in automatically when the code is copied from the tracker website.
 var SITE_URL = '';
 
-var CLIENT_HEADERS = ['ID', 'Link code', 'Name', 'Phone', 'Start date', 'Added on'];
-var SESSION_HEADERS = ['ID', 'Client ID', 'Client name', 'Date', 'Status', 'Body parts',
-  'Training type', 'Exercises (name | sets | reps | kg)', 'Body weight (kg)', 'Notes', 'Updated'];
+var HEADERS = {
+  Clients: ['ID', 'Link code', 'Name', 'Phone', 'Start date', 'Added on', 'Training days'],
+  Sessions: ['ID', 'Client ID', 'Client name', 'Date', 'Status', 'Body parts',
+    'Training type', 'Exercises (name | sets | reps | kg)', 'Body weight (kg)', 'Notes', 'Updated'],
+  Packages: ['ID', 'Client ID', 'Client name', 'Sessions', 'Price (₹)', 'Start date', 'Valid until', 'Note', 'Added on'],
+  Payments: ['ID', 'Client ID', 'Client name', 'Package ID', 'Date', 'Amount (₹)', 'Paid by', 'Note', 'Added on']
+};
 var STATUS_LABEL = { done: 'Done', missed: 'Missed', cancelled: 'Cancelled' };
+var DAY_CODES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+var PAY_METHODS = ['Cash', 'UPI', 'Card', 'Other'];
 
 // true  = clients can add and change their own training days from their link.
 // false = client links are view-only; only the trainer can change anything.
@@ -39,8 +47,7 @@ function onOpen() {
 /** Creates the tabs and the trainer key if they don't exist yet. Safe to run again. */
 function setup() {
   var ss = SpreadsheetApp.getActive();
-  ensureSheet_(ss, 'Clients', CLIENT_HEADERS);
-  ensureSheet_(ss, 'Sessions', SESSION_HEADERS);
+  Object.keys(HEADERS).forEach(function (name) { ensureSheet_(ss, name, HEADERS[name]); });
   var props = PropertiesService.getScriptProperties();
   var key = props.getProperty('TRAINER_KEY');
   if (!key) {
@@ -155,13 +162,17 @@ function route_(req) {
   try {
     switch (req.action) {
       case 'ping': return {};
-      case 'load': return { clients: readClients_(), sessions: readSessions_(), brand: getBrand_() };
+      case 'load': return { clients: readClients_(), sessions: readSessions_(), packages: readPackages_(), payments: readPayments_(), brand: getBrand_() };
       case 'saveBrand': return { brand: saveBrand_(req.brand) };
       case 'saveClient': return { client: saveClient_(req.client) };
       case 'deleteClient': deleteClient_(String(req.id)); return {};
       case 'saveSession': return { session: saveSession_(req.session) };
       case 'deleteSession': deleteRowById_('Sessions', String(req.id)); return {};
-      case 'import': return importAll_(req.clients || [], req.sessions || []);
+      case 'savePackage': return { package: savePackage_(req.package) };
+      case 'deletePackage': deletePackage_(String(req.id)); return {};
+      case 'savePayment': return { payment: savePayment_(req.payment) };
+      case 'deletePayment': deleteRowById_('Payments', String(req.id)); return {};
+      case 'import': return importAll_(req);
       default: throw new Error('Unknown action: ' + req.action);
     }
   } finally {
@@ -173,30 +184,43 @@ function route_(req) {
 
 function readClients_() {
   return readRows_('Clients').map(function (r) {
-    return { id: str_(r[0]), token: str_(r[1]), name: str_(r[2]), phone: str_(r[3]), start: dateStr_(r[4]), created: dateStr_(r[5]) };
+    return { id: str_(r[0]), token: str_(r[1]), name: str_(r[2]), phone: str_(r[3]), start: dateStr_(r[4]), created: dateStr_(r[5]), days: cleanDays_(list_(r[6])) };
   }).filter(function (c) { return c.id; });
 }
 
 function clientRow_(c) {
-  return [c.id, c.token, c.name, c.phone || '', c.start || '', c.created || ''];
+  return [c.id, c.token, c.name, c.phone || '', c.start || '', c.created || '', cleanDays_(c.days).join(', ')];
+}
+
+function cleanDays_(days) {
+  var list = Array.isArray(days) ? days : list_(days);
+  return DAY_CODES.filter(function (d) { return list.indexOf(d) >= 0; });
 }
 
 function saveClient_(c) {
   if (!c || !c.id || !c.name) throw new Error('Client name is missing.');
-  c = { id: str_(c.id), token: str_(c.token), name: str_(c.name).trim(), phone: str_(c.phone), start: str_(c.start), created: str_(c.created) };
+  c = { id: str_(c.id), token: str_(c.token), name: str_(c.name).trim(), phone: str_(c.phone), start: str_(c.start), created: str_(c.created), days: cleanDays_(c.days) };
   upsertRow_('Clients', c.id, clientRow_(c));
-  // Keep the readable client name in the Sessions tab up to date.
-  var sh = sheet_('Sessions');
-  var rows = readRows_('Sessions');
-  for (var i = 0; i < rows.length; i++) {
-    if (str_(rows[i][1]) === c.id && str_(rows[i][2]) !== c.name) writeRow_(sh, i + 2, [c.name], 3);
-  }
+  // Keep the readable client name in the other tabs up to date.
+  ['Sessions', 'Packages', 'Payments'].forEach(function (tab) {
+    var sh = sheet_(tab);
+    var rows = readRows_(tab);
+    for (var i = 0; i < rows.length; i++) {
+      if (str_(rows[i][1]) === c.id && str_(rows[i][2]) !== c.name) writeRow_(sh, i + 2, [c.name], 3);
+    }
+  });
   return c;
 }
 
+function clientName_(id) {
+  var name = '';
+  readClients_().forEach(function (c) { if (c.id === id) name = c.name; });
+  return name;
+}
+
 function deleteClient_(id) {
-  rewrite_('Clients', readRows_('Clients').filter(function (r) { return str_(r[0]) !== id; }));
-  rewrite_('Sessions', readRows_('Sessions').filter(function (r) { return str_(r[1]) !== id; }));
+  ['Clients'].forEach(function (tab) { rewrite_(tab, readRows_(tab).filter(function (r) { return str_(r[0]) !== id; })); });
+  ['Sessions', 'Packages', 'Payments'].forEach(function (tab) { rewrite_(tab, readRows_(tab).filter(function (r) { return str_(r[1]) !== id; })); });
 }
 
 function clientByToken_(token) {
@@ -209,25 +233,16 @@ function clientByToken_(token) {
 
 function viewClient_(token) {
   var client = clientByToken_(token);
-  var sessions = readSessions_().filter(function (s) { return s.clientId === client.id; });
-  // Clients only see their own name, start date and sessions – never the phone number or other clients.
-  return { client: { id: client.id, name: client.name, start: client.start }, sessions: sessions, canEdit: CLIENTS_CAN_EDIT, brand: getBrand_() };
-}
-
-// ---------- Gym details (name, trainer, colour) ----------
-
-function getBrand_() {
-  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('BRAND') || '{}'); }
-  catch (e) { return {}; }
-}
-
-function saveBrand_(b) {
-  b = b || {};
-  var clean = function (v) { return str_(v).trim().slice(0, 60); };
-  var brand = { gym: clean(b.gym), trainer: clean(b.trainer), color: /^#[0-9a-fA-F]{6}$/.test(str_(b.color)) ? str_(b.color) : '' };
-  if (!brand.gym) throw new Error('Type your gym or studio name.');
-  PropertiesService.getScriptProperties().setProperty('BRAND', JSON.stringify(brand));
-  return brand;
+  var own = function (x) { return x.clientId === client.id; };
+  // Clients only see their own name, start date, sessions, packages and payments – never the phone number or other clients.
+  return {
+    client: { id: client.id, name: client.name, start: client.start },
+    sessions: readSessions_().filter(own),
+    packages: readPackages_().filter(own),
+    payments: readPayments_().filter(own),
+    canEdit: CLIENTS_CAN_EDIT,
+    brand: getBrand_()
+  };
 }
 
 // A client link can only change that client's own training days.
@@ -272,9 +287,8 @@ function sessionRow_(s, clientName) {
 }
 
 function saveSession_(s) {
-  if (!s || !s.id || !s.clientId || !/^\d{4}-\d{2}-\d{2}$/.test(String(s.date))) throw new Error('Session details are incomplete.');
-  var name = '';
-  readClients_().forEach(function (c) { if (c.id === s.clientId) name = c.name; });
+  if (!s || !s.id || !s.clientId || !isDate_(s.date)) throw new Error('Session details are incomplete.');
+  var name = clientName_(s.clientId);
   if (!name) throw new Error('This client no longer exists. Reload the page.');
   upsertRow_('Sessions', String(s.id), sessionRow_(s, name));
   return s;
@@ -294,9 +308,95 @@ function parseExercises_(text) {
   }).filter(function (x) { return x.name; });
 }
 
+// ---------- Packages and payments ----------
+
+function readPackages_() {
+  return readRows_('Packages').map(function (r) {
+    return { id: str_(r[0]), clientId: str_(r[1]), sessions: num_(r[3]), price: num_(r[4]), start: dateStr_(r[5]), validUntil: dateStr_(r[6]), note: str_(r[7]), created: dateStr_(r[8]) };
+  }).filter(function (p) { return p.id; });
+}
+
+function packageRow_(p, clientName) {
+  return [p.id, p.clientId, clientName || '', String(p.sessions), String(p.price), p.start, p.validUntil || '', p.note || '', p.created || ''];
+}
+
+function cleanPackage_(p) {
+  if (!p || !p.id || !p.clientId) throw new Error('Package details are incomplete.');
+  var sessions = Math.round(num_(p.sessions));
+  if (!(sessions >= 1 && sessions <= 500)) throw new Error('Number of sessions must be between 1 and 500.');
+  var price = num_(p.price);
+  if (!(price >= 0 && price <= 10000000)) throw new Error('Price must be 0 or more.');
+  if (!isDate_(p.start)) throw new Error('Pick the package start date.');
+  var valid = str_(p.validUntil);
+  if (valid && (!isDate_(valid) || valid < p.start)) throw new Error('"Valid till" must be on or after the start date.');
+  return { id: str_(p.id), clientId: str_(p.clientId), sessions: sessions, price: price, start: str_(p.start), validUntil: valid, note: str_(p.note).slice(0, 200), created: str_(p.created) };
+}
+
+function savePackage_(p) {
+  p = cleanPackage_(p);
+  var name = clientName_(p.clientId);
+  if (!name) throw new Error('This client no longer exists. Reload the page.');
+  upsertRow_('Packages', p.id, packageRow_(p, name));
+  return p;
+}
+
+function deletePackage_(id) {
+  deleteRowById_('Packages', id);
+  rewrite_('Payments', readRows_('Payments').filter(function (r) { return str_(r[3]) !== id; }));
+}
+
+function readPayments_() {
+  return readRows_('Payments').map(function (r) {
+    return { id: str_(r[0]), clientId: str_(r[1]), packageId: str_(r[3]), date: dateStr_(r[4]), amount: num_(r[5]), method: str_(r[6]) || 'Other', note: str_(r[7]), created: dateStr_(r[8]) };
+  }).filter(function (p) { return p.id; });
+}
+
+function paymentRow_(p, clientName) {
+  return [p.id, p.clientId, clientName || '', p.packageId || '', p.date, String(p.amount), p.method, p.note || '', p.created || ''];
+}
+
+function cleanPayment_(p) {
+  if (!p || !p.id || !p.clientId) throw new Error('Payment details are incomplete.');
+  var amount = num_(p.amount);
+  if (!(amount > 0 && amount <= 10000000)) throw new Error('Enter an amount above 0.');
+  if (!isDate_(p.date)) throw new Error('Pick the payment date.');
+  var method = PAY_METHODS.indexOf(str_(p.method)) >= 0 ? str_(p.method) : 'Other';
+  return { id: str_(p.id), clientId: str_(p.clientId), packageId: str_(p.packageId), date: str_(p.date), amount: amount, method: method, note: str_(p.note).slice(0, 200), created: str_(p.created) };
+}
+
+function savePayment_(p) {
+  p = cleanPayment_(p);
+  var name = clientName_(p.clientId);
+  if (!name) throw new Error('This client no longer exists. Reload the page.');
+  if (p.packageId) {
+    var pkg = null;
+    readPackages_().forEach(function (x) { if (x.id === p.packageId) pkg = x; });
+    if (!pkg || pkg.clientId !== p.clientId) throw new Error('That package does not belong to this client.');
+  }
+  upsertRow_('Payments', p.id, paymentRow_(p, name));
+  return p;
+}
+
+// ---------- Gym details (name, trainer, colour, rules) ----------
+
+function getBrand_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('BRAND') || '{}'); }
+  catch (e) { return {}; }
+}
+
+function saveBrand_(b) {
+  b = b || {};
+  var clean = function (v) { return str_(v).trim().slice(0, 60); };
+  var brand = { gym: clean(b.gym), trainer: clean(b.trainer), color: /^#[0-9a-fA-F]{6}$/.test(str_(b.color)) ? str_(b.color) : '', countMissed: b.countMissed === true };
+  if (!brand.gym) throw new Error('Type your gym or studio name.');
+  PropertiesService.getScriptProperties().setProperty('BRAND', JSON.stringify(brand));
+  return brand;
+}
+
 // ---------- Bulk import (from a backup file or from "this phone only" mode) ----------
 
-function importAll_(clients, sessions) {
+function importAll_(req) {
+  var clients = req.clients || [], sessions = req.sessions || [], packages = req.packages || [], payments = req.payments || [];
   var cMap = {}, order = [];
   readClients_().forEach(function (c) { cMap[c.id] = c; order.push(c.id); });
   clients.forEach(function (c) {
@@ -307,17 +407,29 @@ function importAll_(clients, sessions) {
   var names = {};
   order.forEach(function (id) { names[id] = cMap[id].name; });
 
-  var sMap = {}, sOrder = [];
-  readSessions_().forEach(function (s) { sMap[s.id] = s; sOrder.push(s.id); });
-  sessions.forEach(function (s) {
-    if (!s || !s.id || !names[s.clientId]) return;
-    if (!sMap[s.id]) sOrder.push(s.id);
-    sMap[s.id] = s;
-  });
+  var merge = function (existing, incoming, ok) {
+    var map = {}, ids = [];
+    existing.forEach(function (x) { map[x.id] = x; ids.push(x.id); });
+    incoming.forEach(function (x) {
+      if (!x || !x.id || !names[x.clientId] || !ok(x)) return;
+      if (!map[x.id]) ids.push(x.id);
+      map[x.id] = x;
+    });
+    return ids.map(function (id) { return map[id]; });
+  };
+  var tryClean = function (fn) { return function (x) { try { fn(x); return true; } catch (e) { return false; } }; };
+  var sList = merge(readSessions_(), sessions, function (s) { return isDate_(s.date); });
+  var pList = merge(readPackages_(), packages, tryClean(cleanPackage_)).map(cleanPackage_);
+  var pIds = {};
+  pList.forEach(function (p) { pIds[p.id] = true; });
+  var payList = merge(readPayments_(), payments, tryClean(cleanPayment_)).map(cleanPayment_)
+    .filter(function (p) { return !p.packageId || pIds[p.packageId]; });
 
   rewrite_('Clients', order.map(function (id) { return clientRow_(cMap[id]); }));
-  rewrite_('Sessions', sOrder.map(function (id) { var s = sMap[id]; return sessionRow_(s, names[s.clientId]); }));
-  return { clients: order.length, sessions: sOrder.length };
+  rewrite_('Sessions', sList.map(function (s) { return sessionRow_(s, names[s.clientId]); }));
+  rewrite_('Packages', pList.map(function (p) { return packageRow_(p, names[p.clientId]); }));
+  rewrite_('Payments', payList.map(function (p) { return paymentRow_(p, names[p.clientId]); }));
+  return { clients: order.length, sessions: sList.length, packages: pList.length, payments: payList.length };
 }
 
 // ---------- Sheet helpers ----------
@@ -331,9 +443,13 @@ function ensureSheet_(ss, name, headers) {
   return sh;
 }
 
+// Gets a tab, making it (or adding new columns' headings) if this sheet was set up by an older version.
 function sheet_(name) {
-  var sh = SpreadsheetApp.getActive().getSheetByName(name);
-  if (!sh) throw new Error('The "' + name + '" tab is missing. In the sheet, use the PT Tracker menu → Get trainer link to add it back.');
+  var ss = SpreadsheetApp.getActive();
+  var headers = HEADERS[name];
+  var sh = ss.getSheetByName(name);
+  if (!sh) return ensureSheet_(ss, name, headers);
+  if (str_(sh.getRange(1, headers.length, 1, 1).getValues()[0][0]) !== headers[headers.length - 1]) ensureSheet_(ss, name, headers);
   return sh;
 }
 
@@ -341,8 +457,7 @@ function readRows_(name) {
   var sh = sheet_(name);
   var last = sh.getLastRow();
   if (last < 2) return [];
-  var width = name === 'Clients' ? CLIENT_HEADERS.length : SESSION_HEADERS.length;
-  return sh.getRange(2, 1, last - 1, width).getValues();
+  return sh.getRange(2, 1, last - 1, HEADERS[name].length).getValues();
 }
 
 function upsertRow_(name, id, values) {
@@ -376,7 +491,7 @@ function writeRow_(sh, row, values, col) {
 
 function rewrite_(name, rows) {
   var sh = sheet_(name);
-  var width = name === 'Clients' ? CLIENT_HEADERS.length : SESSION_HEADERS.length;
+  var width = HEADERS[name].length;
   var last = sh.getLastRow();
   if (last >= 2) sh.getRange(2, 1, last - 1, width).clearContent();
   if (!rows.length) return;
@@ -395,6 +510,15 @@ function str_(v) {
   if (v == null) return '';
   if (v instanceof Date) return dateStr_(v);
   return String(v);
+}
+
+function num_(v) {
+  var n = Number(String(v == null ? '' : v).replace(/[,₹\s]/g, ''));
+  return isFinite(n) ? n : 0;
+}
+
+function isDate_(v) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
 }
 
 function dateStr_(v) {
